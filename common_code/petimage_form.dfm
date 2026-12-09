@@ -26,8 +26,7 @@ object ImageDispForm: TImageDispForm
     Height = 267
     Align = alClient
     TabOrder = 0
-    ExplicitWidth = 809
-    ExplicitHeight = 220
+    ExplicitHeight = 247
     object Image1: TImage
       Left = -2
       Top = 3
@@ -48,8 +47,7 @@ object ImageDispForm: TImageDispForm
     Align = alBottom
     Caption = 'Panel1'
     TabOrder = 1
-    ExplicitTop = 246
-    ExplicitWidth = 809
+    ExplicitTop = 273
   end
   object ToolBar1: TToolBar
     Left = 0
@@ -361,8 +359,7 @@ object ImageDispForm: TImageDispForm
       item
         Width = 50
       end>
-    ExplicitTop = 246
-    ExplicitWidth = 809
+    ExplicitTop = 273
   end
   object Panel2: TPanel
     Left = 0
@@ -371,8 +368,7 @@ object ImageDispForm: TImageDispForm
     Height = 41
     Align = alBottom
     TabOrder = 4
-    ExplicitTop = 246
-    ExplicitWidth = 809
+    ExplicitTop = 273
     object TrackBar1: TTrackBar
       Left = 240
       Top = 6
@@ -807,7 +803,7 @@ object ImageDispForm: TImageDispForm
         99997F3FF3FFF77777770F00F000003999337F773777773777F30FFFF0FF0339
         99337F3FF7F3733777F30F08F0F0337999337F7737F73F7777330FFFF0039999
         93337FFFF7737777733300000033333333337777773333333333}
-      Caption = 'Save image'
+      Caption = 'Save image as'
       OnClick = Saveimage2Click
     end
     object Pastefromclipboard2: TMenuItem

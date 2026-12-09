@@ -31,6 +31,66 @@ var
    BasePath,tName : PathStr;
    ID : shortstring;
 
+
+      function FitBitTCXtoStringList(fName : PathStr; var ID : shortstring) : tStringList;
+      var
+         FileInMemory : tStringList;
+         DecHours : float32;
+         i,j : integer;
+         Str : AnsiString;
+         ElevStr,LatStr,LongStr,TimeStr,HeartStr,DistStr : ANSIstring;
+
+         procedure Check(What : shortstring; var ThatString : ANSIString);
+         var
+            StartString,EndString : shortstring;
+         begin
+             StartString := '<' + What + '>';
+             if StrUtils.AnsiContainsText(Str,StartString) then begin
+                ThatString  := Str;
+                ThatString := ANSIReplaceStr(ThatString,StartString,'');
+                ThatString := ANSIReplaceStr(ThatString,'</' + What + '>','');
+             end;
+         end;
+
+      begin
+         ShowHourglassCursor;
+         FileInMemory := tStringList.Create;
+         FileInMemory.LoadFromFile(fName);
+         Result := tStringList.Create;
+         ID := '';
+         Result.Add('LAT,LONG,TIME,ELEV_M,HEART_RATE,DEC_HOURS');
+         for I := 0 to pred(FileInMemory.count) do begin
+             Str := UpperCase(ptTrim(UpperCase(FileInMemory.Strings[i])));
+             if str = '<TRACKPOINT>' then begin
+                ElevStr := '';
+                LatStr  := '';
+                LongStr := '';
+                TimeStr := '';
+                HeartStr := '';
+                DistStr := '';
+             end;
+             Check('ID',ID);
+             Check('TIME',TimeStr);
+             Check('LATITUDEDEGREES',LatStr);
+             Check('LONGITUDEDEGREES',LongStr);
+             Check('ALTITUDEMETERS',ElevStr);
+             Check('VALUE',HeartStr);
+             Check('DISTANCEMETERS',DistStr);
+             if (str = '</TRACKPOINT>') then begin
+                if (LatStr <> '') and (LongStr <> '') then begin
+                    ReplaceCharacter(ID,':','_');
+                    ElevStr := RealToString(StrToFloat(ElevStr),-12,2);
+                    DecHours := DecimalHoursFromTimeStr(TimeStr);
+                    Result.Add(LatStr + ',' + LongStr + ',' + TimeStr + ',' + ElevStr + ',' + HeartStr + ',' + RealToString(DecHours,-12,-6));
+                end;
+             end;
+          end;
+         FileInMemory.Destroy;
+         File2Trash(fName);
+      end {function FitBitTCXtoStringList};
+
+
+
       procedure AddNav;
       begin
          if MDDef.AddFitNav then begin
@@ -41,7 +101,7 @@ var
          end;
       end;
 
-begin
+begin {function ImportExerciseTrack}
     if IsThisGPSTrackFile(FileWanted) then begin
        {$IfDef RecordGPX} WriteLineToDebugFile('ImportExerciseTrack in, ' + FileWanted); {$EndIf}
        Ext := UpperCase(ExtractFileExt(FileWanted));
@@ -131,13 +191,8 @@ begin
           SetColorForWaiting;
        end;
     end;
-end;
+end {function ImportExerciseTrack};
 
-
-function DecimalHoursFromTimeStr(TimeStr : ANSIstring) : float32;
-begin
-   Result := 1.0 * StrToInt(Copy(TimeStr,12,2)) + StrToInt(Copy(TimeStr,15,2)) / 60 + StrToInt(Copy(TimeStr,18,2)) / 3600;
-end;
 
 
 procedure GPXtoDBF(inName : PathStr; var OutName : PathStr);
@@ -298,63 +353,6 @@ begin
    {$If Defined(RecordEditsDone) or Defined(RecordEditDBProblems)} WriteLineToDebugFile('Tdbtablef.TimefieldHHMMSStohours1Click out'); {$EndIf}
 end;
 
-
-function FitBitTCXtoStringList(fName : PathStr; var ID : shortstring) : tStringList;
-var
-   FileInMemory : tStringList;
-   DecHours : float32;
-   i,j : integer;
-   Str : AnsiString;
-   ElevStr,LatStr,LongStr,TimeStr,HeartStr,DistStr : ANSIstring;
-
-   procedure Check(What : shortstring; var ThatString : ANSIString);
-   var
-      StartString,EndString : shortstring;
-   begin
-       StartString := '<' + What + '>';
-       if StrUtils.AnsiContainsText(Str,StartString) then begin
-          ThatString  := Str;
-          ThatString := ANSIReplaceStr(ThatString,StartString,'');
-          ThatString := ANSIReplaceStr(ThatString,'</' + What + '>','');
-       end;
-   end;
-
-begin
-   ShowHourglassCursor;
-   FileInMemory := tStringList.Create;
-   FileInMemory.LoadFromFile(fName);
-   Result := tStringList.Create;
-   ID := '';
-   Result.Add('LAT,LONG,TIME,ELEV_M,HEART_RATE,DEC_HOURS');
-   for I := 0 to pred(FileInMemory.count) do begin
-       Str := UpperCase(ptTrim(UpperCase(FileInMemory.Strings[i])));
-       if str = '<TRACKPOINT>' then begin
-          ElevStr := '';
-          LatStr  := '';
-          LongStr := '';
-          TimeStr := '';
-          HeartStr := '';
-          DistStr := '';
-       end;
-       Check('ID',ID);
-       Check('TIME',TimeStr);
-       Check('LATITUDEDEGREES',LatStr);
-       Check('LONGITUDEDEGREES',LongStr);
-       Check('ALTITUDEMETERS',ElevStr);
-       Check('VALUE',HeartStr);
-       Check('DISTANCEMETERS',DistStr);
-       if (str = '</TRACKPOINT>') then begin
-          if (LatStr <> '') and (LongStr <> '') then begin
-              ReplaceCharacter(ID,':','_');
-              ElevStr := RealToString(StrToFloat(ElevStr),-12,2);
-              DecHours := DecimalHoursFromTimeStr(TimeStr);
-              Result.Add(LatStr + ',' + LongStr + ',' + TimeStr + ',' + ElevStr + ',' + HeartStr + ',' + RealToString(DecHours,-12,-6));
-          end;
-       end;
-    end;
-   FileInMemory.Destroy;
-   File2Trash(fName);
-end;
 
 
 procedure LineKMLtoStringList(fName : PathStr);

@@ -384,10 +384,17 @@ end;
 function Teval_scores_graph_form.MakeDEMlist : tStringList;
 var
    j : integer;
+   TStr : shortstring;
 begin
    Result := tStringList.Create;
-   for j := 0 to pred(Memo3.Lines.Count) do begin
-      if (Memo3.Lines[j] <> '') then Result.Add(Memo3.Lines[j]);
+   for j := pred(Memo3.Lines.Count) downto 0 do begin
+      TStr := Memo3.Lines[j];
+      if (TStr <> '') and GISdb[db].MyData.FieldExists(TStr) then begin
+         Result.Add(TStr);
+      end
+      else begin
+         Memo1.Lines.Delete(j);
+      end;
    end;
 end;
 
@@ -402,28 +409,11 @@ begin
    {$IfDef TrackCriteriaList}TrackCriteriaList(Result,'MakeCriteriaList'); {$EndIf}
 end;
 
-(*
-function Teval_scores_graph_form.MakeCriteriaFilter(UseCriteria : tStringList) : shortString;
-var
-   j : integer;
-begin
-   Result := '';
-   if (UseCriteria.Count > 0) then begin
-     Result := 'CRITERION=' + QuotedStr(UseCriteria.Strings[0]);
-     if (UseCriteria.Count > 1) then begin
-        for j := 1 to pred(UseCriteria.Count) do begin
-           Result := Result + ' OR CRITERION=' + QuotedStr(UseCriteria.Strings[j]);
-        end;
-     end;
-     Result := '(' + Result + ')';
-   end;
-end;
-*)
 
 procedure Teval_scores_graph_form.BitBtn10Click(Sender: TObject);
 //graphs for each of the elevation range DBs (U10, U80,U120), win/loss versus basecompareDEM
 var
-   i,j,{k,}ColBigBitmap : integer;
+   i,j,ColBigBitmap : integer;
    HL : shortstring;
    aName : PathStr;
    Legend,BigBitmap : tMyBitmap;
@@ -512,7 +502,7 @@ var
    TheDEMs,Criteria,Findings,Filters1,DEMs2,GraphList,Labels1 : tStringList;
    aLine,DEM,ThisWinners,BaseFilter : shortstring;
    fName : PathStr;
-   db2,i,j,k,{This,Slope}TotalWinners : integer;
+   db2,i,j,k,TotalWinners : integer;
    Winners : array[0..50] of integer;
    Tolerance : float32;
 

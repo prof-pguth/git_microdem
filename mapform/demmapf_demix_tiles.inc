@@ -30,7 +30,7 @@ begin
       TileMerges := Nil;
       FindMatchingFiles(FileName,'*.tif',TileMerges,2);
       if (TileMerges.Count > 0) then begin
-         Result := AreaName + '_' + ExtractFileNameNoExt(TileMerges.Strings[0]);
+         Result := Starter + ExtractFileNameNoExt(TileMerges.Strings[0]);
       end
       else begin
         {$If Defined(RecordDEMIX)} HighlightLineToDebugFile('No tiles found to merge, ' + AreaName); {$EndIf}

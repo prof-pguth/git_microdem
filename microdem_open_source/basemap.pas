@@ -373,9 +373,6 @@ const
 {$EndIf}
 
 
-
-
-
 procedure tMapProjection.WriteProjectionSummaryToDebugFile(why : shortstring);
 begin
    WriteLineToDebugFile(Why + ' Pname=' + GetProjName + ' ' + KeyDatumParams);

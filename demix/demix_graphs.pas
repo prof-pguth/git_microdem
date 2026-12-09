@@ -22,7 +22,7 @@ unit demix_graphs;
    {$Define RecordDEMIXGraph}
    //{$Define RecordDEMIX_OpenGraph}
    //{$Define RecordDEMIX_evaluations_graph}
-   //{$Define PiesByLandType}
+   {$Define PiesByLandType}
    //{$Define RecordCompareDSMandDTM}
    //{$Define TrackCriteriaList}
    //{$Define RecordWinningPies}
@@ -374,6 +374,7 @@ procedure SetHorizAxisForSSIM(dbOnTable : integer; var Graph : tThisBaseGraph; t
 var
    Table : tMyData;
    fName : PathStr;
+   DEMs : tStringList;
    i : integer;
    aMinVal,aMaxVal,Range : float64;
 begin
@@ -392,13 +393,12 @@ begin
       Table.Destroy;
    end
    else begin
-      for i := 1 to NumDEMIXtestDEM do begin
-         if GISdb[DBonTable].MyData.FieldExists(DEMIXShort[i]) then begin
-            GISdb[DBonTable].EmpSource.Enabled := false;
-            GISdb[DBonTable].MyData.FindFieldRange(DEMIXShort[i],aMinVal,aMaxVal);
-            if (aminVal < Graph.GraphDraw.MinHorizAxis) then Graph.GraphDraw.MinHorizAxis := aMinVal;
-            if (amaxval > Graph.GraphDraw.MaxHorizAxis) then Graph.GraphDraw.MaxHorizAxis := aMaxVal;
-         end;
+      DEMs := DEMsInDB(DBonTable);
+      for i := 0 to pred(DEMs.Count) do begin
+         GISdb[DBonTable].EmpSource.Enabled := false;
+         GISdb[DBonTable].MyData.FindFieldRange(DEMs.Strings[i],aMinVal,aMaxVal);
+         if (aminVal < Graph.GraphDraw.MinHorizAxis) then Graph.GraphDraw.MinHorizAxis := aMinVal;
+         if (amaxval > Graph.GraphDraw.MaxHorizAxis) then Graph.GraphDraw.MaxHorizAxis := aMaxVal;
       end;
       Range := Graph.GraphDraw.MaxHorizAxis - Graph.GraphDraw.MinHorizAxis;
       Graph.GraphDraw.MinHorizAxis := Graph.GraphDraw.MinHorizAxis - 0.05 * Range;
@@ -1073,6 +1073,7 @@ const
      var
         bmp : tMyBitmap;
         lName : PathStr;
+        DEMs : tStringList;
      begin {DoFUVgraph}
          {$If Defined(RecordDEMIXGraph)} writeLineToDebugFile('DoFUVGraph in, graphoption=' + IntToStr(GraphOption)); {$EndIf}
          if (GraphOption = goLandcover) then begin
@@ -1119,18 +1120,19 @@ const
             Result.GraphDraw.GraphBottomLabels := tStringList.Create;
             Result.GraphDraw.ShowGraphBottomLabels := true;
             Result.GraphDraw.LLcornerTextAtEdge := false;
-            for i := 1 to NumDEMIXtestDEM do begin
+            DEMs := DEMsInDB(DBonTable);
+            for i := 0 to pred(DEMs.Count) do begin
                if GISdb[DBonTable].MyData.FieldExists(DEMIXShort[i]) then begin
-                  {$If Defined(RecordDEMIXGraph)} writeLineToDebugFile(DEMIXShort[i]); {$EndIf}
-                  Color := ConvertPlatformColorToTColor(DEMIXDEMcolors[i]);
-                  Result.OpenDataFile(rfile,DEMIXShort[i],Color);
+                  {$If Defined(RecordDEMIXGraph)} writeLineToDebugFile(DEMs[i]); {$EndIf}
+                  Color := ConvertPlatformColorToTColor(DEMIXColorFromDEMName(DEMs[i]));
+                  Result.OpenDataFile(rfile,DEMs[i],Color);
                   GISdb[DBonTable].MyData.First;
                   while not GISdb[DBonTable].MyData.eof do begin
                      Criterion := GISdb[DBonTable].MyData.GetFieldByNameAsString('CRITERION');
                      Criterion := StringReplace(Criterion, '_FUV', '',[rfIgnoreCase]);
                      for j := 1 to UseLSPs.Count do begin
                         if (Criterion = UseLSPs.Strings[pred(j)]) then begin
-                           Evals[j] := GISdb[DBonTable].MyData.GetFieldByNameAsFloat(DEMIXShort[i]);
+                           Evals[j] := GISdb[DBonTable].MyData.GetFieldByNameAsFloat(DEMs[i]);
                            {$If Defined(RecordDEMIXGraph)} writeLineToDebugFile(Criterion + '  ' + RealToString(Evals[j],-12,-4)); {$EndIf}
                         end;
                      end;
@@ -1148,6 +1150,7 @@ const
                   closeFile(rFile);
                end;
             end;
+            DEMs.Destroy;
          end
          else if (GraphOption = goTileGeomorph) then begin
             NumBigGraphCols := 1;
@@ -1756,7 +1759,6 @@ var
          for I := 1 to Criteria.count do begin
             Criterion := Criteria.Strings[pred(i)];
             Tolerance := CriterionTieTolerance(Criterion);
-            //if (BaseFilter <> '') then aFilter := BaseFilter + ' AND ' else aFilter := '';
             aFilter := AddAndIfNeeded(BaseFilter) + VarFilter + ' AND CRITERION=' + QuotedStr(Criterion);
 
             GISdb[DBonTable].ApplyGISFilter(aFilter);
@@ -1862,6 +1864,13 @@ var
          end;
 
    begin {function CreateGraph}
+     {$If Defined(PiesByLandType)} WriteLineToDebugFile('CreateGraph in'); {$EndIf}
+     GISdb[DBonTable].ApplyGISFilter(AddAndIfNeeded(BaseFilter) + 'CRITERION=' + QuotedStr(Criterion));
+     GISdb[DBonTable].EmpSource.Enabled := false;
+     Tolerance := CriterionTieTolerance(Criterion);
+     {$If Defined(PiesByLandType)} WriteLineToDebugFile('n=' + IntToStr(GISdb[DBonTable].MyData.FiltRecsInDB) + '  ' +  GISdb[DBonTable].MyData.Filter); {$EndIf}
+     if GISdb[DBonTable].MyData.FiltRecsInDB = 0 then exit;
+
      if (MDDef.DEMIXUseBins > MaxPossBins) then MDDef.DEMIXUseBins := MaxPossBins;
      for I := 1 to MaxPossBins do begin
         for j := 1 to MaxPossBins do begin
@@ -1882,11 +1891,8 @@ var
      Result.GraphDraw.HorizLabel := 'Tile ' + Land1 +  ' (%)';
      Result.GraphDraw.BottomMargin := 85;
      if (Land1 = 'FOREST_PC') then Result.GraphDraw.NormalCartesianX := false;
+     {$If Defined(PiesByLandType)} WriteLineToDebugFile('CreateGraph stage 1'); {$EndIf}
 
-     GISdb[DBonTable].ApplyGISFilter(AddAndIfNeeded(BaseFilter) + 'CRITERION=' + QuotedStr(Criterion));
-     GISdb[DBonTable].EmpSource.Enabled := false;
-     Tolerance := CriterionTieTolerance(Criterion);
-     {$If Defined(PiesByLandType)} WriteLineToDebugFile('n=' + IntToStr(GISdb[DBonTable].MyData.FiltRecsInDB) + '  ' +  GISdb[DBonTable].MyData.Filter); {$EndIf}
 
      while not GISdb[DBonTable].MyData.eof do begin
         v[1] := GISdb[DBonTable].MyData.GetFieldByNameAsFloat(Land1);
@@ -1916,6 +1922,7 @@ var
         end;
         GISdb[DBonTable].MyData.Next;
      end;
+     {$If Defined(PiesByLandType)} WriteLineToDebugFile('CreateGraph stage 2'); {$EndIf}
 
      GraphData := tStringList.Create;
      xs := Result.GraphDraw.MaxHorizAxis / MDDef.DEMIXUseBins;
@@ -1954,6 +1961,8 @@ var
             end;
          end;
      end;
+     {$If Defined(PiesByLandType)} WriteLineToDebugFile('CreateGraph stage 3'); {$EndIf}
+
      fName := NextFileNumber(MDTempDir,Criterion + '_two_param_graph_','.dbf');
      StringList2CSVtoDB(GraphData,fName,true,false,false);
      Result.BarGraphDBName := fName;
@@ -1978,13 +1987,14 @@ begin  {procedure PiesBestByTwoLandTypes}
          Graphs := tStringList.Create;
          for i := 0 to pred(Criteria.Count) do begin
             gr[i] := CreateGraph(Criteria.Strings[i]);
-            Graphs.Add(gr[i].SaveGraphName);
+            if gr[i] <> nil then Graphs.Add(gr[i].SaveGraphName);
          end;
+         {$If Defined(PiesByLandType)} WriteLineToDebugFile('All graphs drawn'); {$EndIf}
 
          if (not Pies) then begin
             Bitmap := DefaultHorizontalLegendOnBitmap(0,1,'','',LegRainbows);
          end
-         else Bitmap := DEMIXTestDEMLegend(DEMs,true,MDDef.DEMIX_xsize);
+         else Bitmap := DEMIXTestDEMLegend(DEMs,true);   //,MDDef.DEMIX_xsize);
          LegendFName := NextFileNumber(MDtempDir,'Legend_PiesBestByTwoLandTypes','.png');
          SaveBitmap(Bitmap,LegendFName);
          Bitmap.Destroy;
@@ -2005,7 +2015,8 @@ begin  {procedure PiesBestByTwoLandTypes}
    else begin
       MessageToContinue('Fields missing: ' + Land1 + ' and ' + Land2);
    end;
-   {$If Defined(RecordDEMIXGraph)} WriteLineToDebugFile('BestBySlopeRough out'); {$EndIf}
+   GISdb[DBonTable].ApplyGISFilter(BaseFilter);
+   {$If Defined(RecordDEMIXGraph) or Defined(PiesByLandType)} WriteLineToDebugFile('PiesBestByTwoLandTypes out'); {$EndIf}
 end {procedure PiesBestByTwoLandTypes};
 
 
@@ -2376,15 +2387,13 @@ var
 begin
    GISdb[DB].EmpSource.Enabled := false;
    Criteria := GISdb[DB].MyData.ListUniqueEntriesInDB('CRITERION');
-   DEMs := tStringList.Create;
-   for I := 1 to NumDEMIXtestDEM do DEMs.Add(DEMIXshort[i]);
-
+   DEMs := DEMsInDB(DB);
    for I := 0 to pred(Criteria.Count) do begin
       GISdb[DB].ApplyGISFilter('CRITERION=' + QuotedStr(Criteria.Strings[i]));
       Graph := GISdb[DB].CreateHistogramFromDataBase(true,DEMs,false);
-      for j := 1 to NumDEMIXtestDEM do begin
-         Graph.GraphDraw.Symbol[j].Color := (DEMIXColorFromDEMName(DEMIXShort[j]));
-         Graph.GraphDraw.FileColors256[j] := (DEMIXColorFromDEMName(DEMIXShort[j]));
+      for j := 0 to pred(DEMs.Count) do begin
+         Graph.GraphDraw.Symbol[j].Color := (DEMIXColorFromDEMName(DEMs[j]));
+         Graph.GraphDraw.FileColors256[j] := (DEMIXColorFromDEMName(DEMs[j]));
       end;
       Graph.RedrawDiagram;
    end;

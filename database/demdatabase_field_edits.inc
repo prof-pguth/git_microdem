@@ -494,18 +494,20 @@ begin
        Overwrite := true;
        ExistingFields := 0;
        for j := pred(TheFields.Count) downto 0 do begin
-         CopyField := TheFields.Strings[j];
-         if not LinkTable.FieldExists(CopyField) then begin
-            inc(ExistingFields);
-         end;
+          CopyField := TheFields.Strings[j];
+          if MyData.FieldExists(CopyField) then begin
+             inc(ExistingFields);
+          end;
        end;
+
        if (ExistingFields > 1) and AnswerIsYes('Overwrite ' + IntToStr(ExistingFields) + ' existing fields') then begin
+          ForceOverwrite := true;
        end
        else begin
            for j := pred(TheFields.Count) downto 0 do begin
              CopyField := TheFields.Strings[j];
              if not LinkTable.FieldExists(CopyField) then begin
-                MessageToContinue('Field ' + CopyField + ' missing in ' + LinkTable.FullTableName + ', not copied');
+                //MessageToContinue('Field ' + CopyField + ' missing in ' + LinkTable.FullTableName + ', not copied');
                 TheFields.Delete(j);
              end;
            end;
@@ -556,14 +558,15 @@ begin
 
           TStr := MyData.GetFieldByNameAsString(dbOpts.LinkFieldThisDB);
           if FindValidJoin(TStr) then begin
-             {$IfDef RecordCopyFieldLinkDB} WriteLineToDebugFile('LinkField=' + dbOpts.LinkFieldThisDB + '/' + dbOpts.LinkFieldOtherDB  + ' value=' + Tstr); {$EndIf}
+             {$IfDef RecordCopyFieldLinkDBFull} WriteLineToDebugFile('LinkField=' + dbOpts.LinkFieldThisDB + '/' + dbOpts.LinkFieldOtherDB  + ' value=' + Tstr); {$EndIf}
              MyData.Edit;
              for j := 0 to pred(TheFields.Count) do begin
-                {$IfDef RecordCopyFieldLinkDB} WriteLineToDebugFile('Field=' + TheFields.Strings[j] + '  transfer value=' +  LinkTable.GetFieldByNameAsString(TheFields.Strings[j])); {$EndIf}
+                {$IfDef RecordCopyFieldLinkDBFull} WriteLineToDebugFile('Field=' + TheFields.Strings[j] + '  transfer value=' +  LinkTable.GetFieldByNameAsString(TheFields.Strings[j])); {$EndIf}
                 MyData.SetFieldByNameAsString(TheFields.Strings[j],LinkTable.GetFieldByNameAsString(TheFields.Strings[j]));
              end;
           end
           else begin
+            {$IfDef RecordCopyFieldLinkDB} WriteLineToDebugFile('No join: ' + TStr); {$EndIf}
              J := 1;   //lets you put a breakpoint to try catch failures
           end;
           MyData.Next;

@@ -19,7 +19,6 @@ unit GeoTiff;
 {$Define InlineGeotiff}    //turn off to debug inline functions
 
 {$IfDef Recordproblems}  //normally only defined for debugging specific problems
-
    {$IFDEF DEBUG}
       //{$Define RecordGeotiff
       //{$Define RecordGeotiffRewrite}
@@ -115,6 +114,7 @@ type
       SampleFormat : tSampleFormat;
       OffsetArray : ^tOffsetArray;
       FootDEM : boolean;
+      CurrentMissing : int64;
 
       //tGeoTiffHeader unique values
          HemiChar   : AnsiChar;
@@ -140,7 +140,6 @@ type
          TiffOpen,
          NeedWKTHailMary : boolean;
          OriginalFileName: PathStr;
-         CurrentMissing : float32;
 
          function WordToByte(Band : integer; Row16bit : Word) : byte; inline;
          function MakeDouble : Double;   {$IfDef InlineGeotiff} inline; {$EndIf}
@@ -148,12 +147,13 @@ type
          function MakeWord : Word;       {$IfDef InlineGeotiff} inline; {$EndIf}
          function MakeLongInt : int32;   {$IfDef InlineGeotiff} inline; {$EndIf}
          function MakeLongWord : LongWord; {$IfDef InlineGeotiff} inline; {$EndIf}
-         function MakeUnsigned8Byte : int64; {$IfDef InlineGeotiff} inline; {$EndIf}
-         function Makeoffset : int64;  {$IfDef InlineGeotiff} inline; {$EndIf}
+         function MakeUnsigned8Byte : uint64; {$IfDef InlineGeotiff} inline; {$EndIf}
+         function Makeoffset : uint64;  {$IfDef InlineGeotiff} inline; {$EndIf}
          function ValidZ(z : float64) : boolean; {$IfDef InlineGeotiff} inline; {$EndIf}
 
          function TiledImage : boolean;
          function TiffMustBeRewritten : boolean;
+         function BoundingBoxProjected : sfboundBox;
 
          {$IfDef ExSat}
          {$Else}
@@ -179,7 +179,7 @@ type
          procedure GetPointReflectances(Column,Row : integer; var Reflectances : tAllRefs);
          procedure GetTiffRow16bit(Band,Row : integer; var Row16bit : tWordRow16Bit);
 
-         procedure SeekFileOffset(Row : int64);
+         procedure SeekFileOffset(Row : uint64);
          {$IfDef VCL}
             procedure GetTIFFRowRGB(Row : integer;  var TheRow : tLongRGB);
             function DisplayInBitmap : tMyBitmap;
@@ -191,11 +191,16 @@ type
    function GeotiffTypeSize(ftype : integer) : integer;
 
 
-procedure CaptureBMPInGeoTIFF(MapDraw : tMapDraw; FileName : PathStr; Image1 : tImage; MonoImage : boolean = false);
-function BandsInGeotiff(fName : PathStr) : integer;
-function GeotiffImageSize(fName : PathStr; var Width,Height : integer) : boolean;
-function GeotiffBoundingBoxProj(fName : PathStr; var bb : sfBoundBox) : boolean;
-function GeotiffBoundingBoxGeo(fName : PathStr; var bb : sfBoundBox) : boolean;
+//extract information from Geotiff file
+   procedure CaptureBMPInGeoTIFF(MapDraw : tMapDraw; FileName : PathStr; Image1 : tImage; MonoImage : boolean = false);
+   function BandsInGeotiff(fName : PathStr) : integer;
+   function GeotiffImageSize(fName : PathStr; var Width,Height : integer) : boolean;
+   function GeotiffBoundingBoxProj(fName : PathStr; var bb : sfBoundBox) : boolean;
+   function GeotiffBoundingBoxGeo(fName : PathStr; var bb : sfBoundBox) : boolean;
+   function GeotiffExceedsOneUTMzone(fName : PathStr) : boolean;
+   function Geotiff_VerticalDatum(fName : PathStr) : integer;
+   function Geotiff_ElevRange(fName : PathStr; var Min,Max : float32) : float32;
+
 
 function GeotiffRegVars(fName : PathStr; var RegVars : tRegVars) : boolean;
 function GeotiffCentroidLatLong(fName : PathStr; var Lat,Long : float64) : boolean;
@@ -204,7 +209,6 @@ procedure RewriteGeotiffIfRequired(var TIFFFileName : PathStr);
 function GetGeotiffTag42112(fName : PathStr; var Tag : shortstring; var Tag42112Offset,Tag42112Length : int64) : boolean;
 function Geotiff_UTMzone(fName : PathStr) : integer;
 
-function Geotiff_VerticalDatum(fName : PathStr) : integer;
 function NeedRewriteGeotiff(var TIFFFileName : PathStr) : boolean;
 
 
@@ -258,9 +262,7 @@ var
 begin
    {$IfDef RecordUTM} WriteLineToDebugFile('Geotiff_UTMzone for ' + fName); {$EndIf}
    Result := -99;
-
    if FileExists(fName) then begin
-      // constructor CreateGeotiff(Metadataonly : boolean; NoGeo : boolean; inFileName : PathStr; var Success : boolean; ShowHeader : boolean = false; GetHistogram : boolean = true; BandNum : integer = 0);
       TiffImage := tTiffImage.CreateGeotiff(true,false,fName,Success,false,false);
       if Success then Result := TiffImage.MapProjection.projUTMZone;
       TiffImage.Destroy;
@@ -284,6 +286,81 @@ begin
       TiffImage.Destroy;
    end;
 end;
+
+function Geotiff_ElevRange(fName : PathStr; var Min,Max : float32) : float32;
+var
+   TiffImage : tTIFFImage;
+   Success : boolean;
+begin
+   Result := -999;
+   if FileExists(fName) then begin
+      TiffImage := tTiffImage.CreateGeotiff(true,false,fName,Success,false,false);
+      Min := TiffImage.TiffHeader.sMin;
+      Max := TiffImage.TiffHeader.sMax;
+      TiffImage.Destroy;
+      Result := Max - Min;
+   end;
+end;
+
+function tTIFFImage.BoundingBoxProjected : sfboundBox;
+begin
+   Result.xmin := RegVars.UpleftX;
+   Result.xmax := RegVars.UpleftX + pred(TiffHeader.ImageWidth) * RegVars.pr_deltaX;
+   Result.ymin := RegVars.UpleftY - pred(TiffHeader.ImageLength) * RegVars.pr_deltaY;
+   Result.ymax := RegVars.UpleftY;
+end;
+
+function GeotiffBoundingBoxProj(fName : PathStr; var bb : sfBoundBox) : boolean;
+var
+   TiffImage : tTIFFImage;
+   Success : boolean;
+begin
+   Result := FileExists(fName);
+   if Result then begin
+      TiffImage := tTiffImage.CreateGeotiff(true,false,fName,Success,false,false);
+      bb := TiffImage.BoundingBoxProjected;
+      TiffImage.Destroy;
+   end;
+end;
+
+
+function GeotiffBoundingBoxGeo(fName : PathStr; var bb : sfBoundBox) : boolean;
+var
+   TiffImage : tTIFFImage;
+   Success : boolean;
+   x,y : array[1..4] of float64;
+begin
+   Result := FileExists(fName);
+   if Result then begin
+      TiffImage := tTiffImage.CreateGeotiff(true,false,fName,Success,false,false);
+      bb := TiffImage.BoundingBoxProjected;
+      if (TiffImage.TiffHeader.ModelType <> 2) then begin
+            TiffImage.MapProjection.InverseProjectDegrees(bb.xmin,bb.ymin,y[1],x[1]);
+            TiffImage.MapProjection.InverseProjectDegrees(bb.xmin,bb.ymax,y[2],x[2]);
+            TiffImage.MapProjection.InverseProjectDegrees(bb.xmax,bb.ymin,y[3],x[3]);
+            TiffImage.MapProjection.InverseProjectDegrees(bb.xmax,bb.ymax,y[4],x[4]);
+
+            bb.xMin := MinFloat(x[1],x[2],x[3],x[4]);
+            bb.xMax := MaxFloat(x[1],x[2],x[3],x[4]);
+            bb.yMin := MinFloat(y[1],y[2],y[3],y[4]);
+            bb.yMax := MaxFloat(y[1],y[2],y[3],y[4]);
+
+         //TiffImage.MapProjection.InverseProjectDegrees(bb.xmin,bb.ymin,bb.ymin,bb.xmin);
+         //TiffImage.MapProjection.InverseProjectDegrees(bb.xmax,bb.ymax,bb.ymax,bb.xmax);
+      end;
+      TiffImage.Destroy;
+   end;
+end;
+
+function GeotiffExceedsOneUTMzone(fName : PathStr) : boolean;
+var
+   bb : sfBoundBox;
+   ZoneLeft,ZoneRight : integer;
+begin
+   GeotiffBoundingBoxGeo(fName, bb);
+   Result := GetUTMZone(bb.xmin) <> GetUTMZone(bb.xmax);
+end;
+
 
 function NeedRewriteGeotiff(var TIFFFileName : PathStr) : boolean;
 var
@@ -376,45 +453,6 @@ begin
 end;
 
 
-function GeotiffBoundingBoxProj(fName : PathStr; var bb : sfBoundBox) : boolean;
-var
-   TiffImage : tTIFFImage;
-   Success : boolean;
-begin
-   Result := FileExists(fName);
-   if Result then begin
-      TiffImage := tTiffImage.CreateGeotiff(true,false,fName,Success,false,false);
-      bb.xmin := TiffImage.RegVars.UpleftX;
-      bb.xmax := TiffImage.RegVars.UpleftX + pred(TiffImage.TiffHeader.ImageWidth) * TiffImage.RegVars.pr_deltaX;
-      bb.ymin := TiffImage.RegVars.UpleftY - pred(TiffImage.TiffHeader.ImageLength) * TiffImage.RegVars.pr_deltaY;
-      bb.ymax := TiffImage.RegVars.UpleftY;
-      TiffImage.Destroy;
-   end;
-end;
-
-
-function GeotiffBoundingBoxGeo(fName : PathStr; var bb : sfBoundBox) : boolean;
-var
-   TiffImage : tTIFFImage;
-   Success : boolean;
-begin
-   Result := FileExists(fName);
-   if Result then begin
-      TiffImage := tTiffImage.CreateGeotiff(true,false,fName,Success,false,false);
-      bb.xmin := TiffImage.RegVars.UpleftX;
-      bb.xmax := TiffImage.RegVars.UpleftX + pred(TiffImage.TiffHeader.ImageWidth) * TiffImage.RegVars.pr_deltaX;
-      bb.ymin := TiffImage.RegVars.UpleftY - pred(TiffImage.TiffHeader.ImageLength) * TiffImage.RegVars.pr_deltaY;
-      bb.ymax := TiffImage.RegVars.UpleftY;
-      if TiffImage.TiffHeader.ModelType <> 2 then begin
-         TiffImage.MapProjection.InverseProjectDegrees(bb.xmin,bb.ymin,bb.ymin,bb.xmin);
-         TiffImage.MapProjection.InverseProjectDegrees(bb.xmax,bb.ymax,bb.ymax,bb.xmax);
-      end;
-      TiffImage.Destroy;
-   end;
-end;
-
-
-
 function GeotiffCentroidLatLong(fName : PathStr; var Lat,Long : float64) : boolean;
 var
    bb : sfBoundBox;
@@ -463,7 +501,8 @@ begin
       4 : Result := 4; {long, 4 byte unsigned integer}
       5 : Result := 8; {rational, two 4 byte integers}
      11 : Result := 4; {single IEEE floating point}
-     12,16,17 : Result := 8; {double IEEE floating point, 8 byte integers}
+     12,17 : Result := 8; {double IEEE floating point, 8 byte integers}
+     16  : Result := 16;
    end;
 end;
 
@@ -529,7 +568,7 @@ end;
 
 function tTIFFImage.ValidZ(z : float64) : boolean; //inline;
 begin
-   Result := (abs(z) < 1e30) and (abs(z - MDDef.GeotiffMissingValue) > 0.01) and (abs(z - CurrentMissing) > 0.01) and (not DEMDef_routines.MissingData(z)) ;
+   Result := (abs(z) < 1e30) and (abs(z - TiffHeader.CurrentMissing) > 0.01) {and (not DEMDef_routines.MissingData(z))} ;
 end;
 
 
@@ -859,7 +898,7 @@ begin
 end;
 
 
-function tTIFFImage.MakeUnsigned8Byte : int64;
+function tTIFFImage.MakeUnsigned8Byte : uint64;
 var
    Run : array[1..8] of byte;
    v : DoubleBytes;
@@ -872,16 +911,18 @@ begin
 end;
 
 
-function tTIFFImage.MakeOffset : int64;
+function tTIFFImage.MakeOffset : uint64;
 begin
-   if BigTiff then Result := MakeUnsigned8Byte
+   if BigTiff then begin
+      Result := MakeUnsigned8Byte;
+   end
    else Result := MakeLongWord;
 end;
 
 
-procedure tTIFFImage.SeekFileOffset(Row : int64);
+procedure tTIFFImage.SeekFileOffset(Row : uint64);
 var
-   TheOffset,LinesNeeded : int64;
+   TheOffset,LinesNeeded : uint64;
 begin
    OpenTiffFile;
    if (TiffHeader.PhotometricInterpretation = 2) then begin  //color image
@@ -1260,17 +1301,17 @@ function tTIFFImage.CreateTiffDEM(WantDEM : tDEMDataSet) : boolean;
            {$If Defined(RecordInitDEM) or Defined(RecordUKOS)}
               WriteLineToDebugFile('after define proj, ' + WantDEM.GridDefinition + ' pName=' + WantDEM.DEMMapProj.GetProjName);
            {$EndIf}
-           {$If Defined(RecordInitDEM)} WriteLineToDebugFile('tTIFFImage.CreateDEM Header set, ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProjected,6)); {$EndIf}
+           {$If Defined(RecordInitDEM)} WriteLineToDebugFile('tTIFFImage.CreateDEM Header set, ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProj,6)); {$EndIf}
 
             if IsThisLandCover(TIFFFileName,LandCover) then begin
                NLCDOptions;
             end;
 
-            if ANSIcontainsText(UpperCase(OriginalFileName),'AST14DEM') then CurrentMissing := -9999;
+            if ANSIcontainsText(UpperCase(OriginalFileName),'AST14DEM') then TiffHeader.CurrentMissing := -9999;
 
-            {$IfDef RecordInitDEM} WriteLineToDebugFile('Call define DEM variables ' + WantDEM.AreaName + '  ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProjected,4)); {$EndIf}
+            {$IfDef RecordInitDEM} WriteLineToDebugFile('Call define DEM variables ' + WantDEM.AreaName + '  ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProj,4)); {$EndIf}
             WantDEM.DefineDEMvariables(true);
-            {$IfDef RecordInitDEM} WriteLineToDebugFile('Back from define DEM variables '  + WantDEM.AreaName + '  ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProjected,4)); {$EndIf}
+            {$IfDef RecordInitDEM} WriteLineToDebugFile('Back from define DEM variables '  + WantDEM.AreaName + '  ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProj,4)); {$EndIf}
             {$If Defined(RecordUKOS)} WriteLineToDebugFile('After DefineDEMvariable, pName=' + WantDEM.DEMMapProj.GetProjName); {$EndIf}
 
             Result := true;
@@ -1309,6 +1350,9 @@ begin {tTIFFImage.CreateTiffDEM}
          exit;
       end;
       Result := InitializeTiffDEM(WantDEM);
+
+      WantDEM.DEMheader.MissingValue := TiffHeader.CurrentMissing;
+
       {$If Defined(RecordGeotiffProjection) or Defined(RecordUKOS)} WriteLineToDebugFile('After InitializeTiffDEM back, pname=' + WantDEM.DEMMapProj.GetProjName); {$EndIf}
       WantDEM.GeotiffImageDesc := GeotiffImageDesc;
       {$If Defined(TrackHorizontalDatum)} WriteLineToDebugFile('tTIFFImage.CreateDEM read DEM, ' + WantDEM.AreaName + '  ' + WantDEM.DEMMapProj.h_DatumCode);   {$EndIf}
@@ -1331,6 +1375,7 @@ begin {tTIFFImage.CreateTiffDEM}
          end
          else if (TiffHeader.BitsPerSample in [4,8]) then begin
             New(ByteRow);
+            WantDEM.DEMheader.MissingValue := 255;
             if (TiffHeader.BitsPerSample in [4]) then bs := WantDEM.DEMheader.NumCol div 2;
          end;
 
@@ -1457,7 +1502,7 @@ begin {tTIFFImage.CreateTiffDEM}
          else WantDEM.CheckMaxMinElev;
          {$If Defined(RecordFullGeotiff) or Defined(ShowKeyDEM) or Defined(TrackZ) or Defined(RecordUKOS)} WantDEM.TrackElevationRange('Geotiff DEM CheckMaxMinElev over '); {$EndIf}
       end;
-   {$If Defined(RecordGeotiff) or Defined(RecordInitDEM)} WriteLineToDebugFile('tTIFFImage.CreateDEM out, ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProjected,4)); {$EndIf}
+   {$If Defined(RecordGeotiff) or Defined(RecordInitDEM)} WriteLineToDebugFile('tTIFFImage.CreateDEM out, ' + sfBoundBoxToString(WantDEM.DEMBoundBoxProj,4)); {$EndIf}
    {$If Defined(RecordDefineDatum) or Defined(RecordGeotiff) or Defined(RecordFullGeotiff) or Defined(RecordGeotiffProjection) or Defined(RecordUKOS)}
       WriteLineToDebugFile('tTIFFImage.CreateDEM out, DEM=' + WantDEM.DEMMapProj.GetProjName);
    {$EndIf}
@@ -1466,6 +1511,8 @@ begin {tTIFFImage.CreateTiffDEM}
    {$If Defined(RecordDEMMapProj) or Defined(RecordInitDEM) or Defined(TrackProjection)}
       WantDEM.DEMMapProj.ProjParamsToDebugFile('SetUpDefaultNewProjection out');
    {$EndIf}
+   {$IfDef TrackMissingData} WriteLineToDebugFile('tTIFFImage.CreateTiffDEM out, missing data=' + IntToStr(WantDEM.DEMHeader.MissingValue)); {$EndIf}
+
    {$If Defined(TrackHorizontalDatum)} WriteLineToDebugFile('tTIFFImage.CreateDEM out, ' + WantDEM.AreaName + '  DEM=' + WantDEM.DEMMapProj.h_DatumCode); {$EndIf}
    {$If Defined(TrackWKTstring)} WriteLineToDebugFile('tTIFFImage.CreateDEM out, DEM wkt=' + IntToStr(Length(WantDEM.DEMMapProj.wktString))); {$EndIf}
 end  {tTIFFImage.CreateTiffDEM};
@@ -1599,12 +1646,12 @@ var
    FirstImage,
    GeoLatLong,
    ProjectionDefined : boolean;
+   TileOffsets,
    StripOffsetsOffset,
    GeoKeyDirectoryOffset : int64;
    ColorTableEntries,
    GeoKeyDirectorySize,
-   EntriesRead,
-   TileOffsets : Integer;
+   EntriesRead : Integer;
    JPLModelTransformation : packed array[1..16] of double;
    rx,ry,mx,my : array[1..4] of double;
    ALine,TStr,MenuStr : AnsiString;
@@ -1867,7 +1914,7 @@ var
          begin
             try
                WriteLineToDebugFile(IntegerToString(j,5) + IntegerToString(TiffKeys[j].Tag,8) + IntegerToString(TiffKeys[j].ftype,8) +
-                  IntegerToString(TiffKeys[j].LengthIm,12) + IntegerToString(TiffKeys[j].KeyOffset,14));
+                  IntegerToString(TiffKeys[j].LengthIm,12) + '  ' + IntToStr(TiffKeys[j].KeyOffset));
              except
                 on ERangeError do WriteLineToDebugFile(IntegerToString(j,5) + IntegerToString(TiffKeys[j].Tag,8) + IntegerToString(TiffKeys[j].ftype,8));
              end;
@@ -1885,15 +1932,18 @@ var
             TypeSize := GeotiffTypeSize(TiffKeys[j].Ftype);
             TiffKeys[j].LengthIm := MakeOffset;
             TiffKeys[j].LittleString := '';
-            if (TiffKeys[j].LengthIm * TypeSize <= OffsetByteSize) and (TiffKeys[j].Ftype = 2) then begin
+            if (TiffKeys[j].Ftype = 2) and (TiffKeys[j].LengthIm * TypeSize <= OffsetByteSize) then begin
                FileRead(TiffHandle,b,OffsetByteSize);
                for i := 1 to OffsetByteSize do if (b[i] <> 0) then TiffKeys[j].LittleString := TiffKeys[j].LittleString + chr(b[i]);
                TiffKeys[j].KeyOffset := 0;
             end
             else begin
+//WriteLineToDebugFile(IntegerToString(j,5) + IntegerToString(TiffKeys[j].Tag,8) + IntegerToString(TiffKeys[j].ftype,8) + IntegerToString(TypeSize,8) + IntegerToString(TiffKeys[j].LengthIm,8) );
                TiffKeys[j].KeyOffset := MakeOffset;
+//WriteLineToDebugFile(IntegerToString(j,5) +  '  KeyOffset=' + IntToStr(TiffKeys[j].KeyOffset) );
             end;
            {$If Defined(RecordFullGeotiff) or Defined(RecordKeys)} WriteKey(j); {$EndIf}
+//WriteLineToDebugFile('');
          end;
 
          {$IfDef RecordGeotiff} WriteLineToDebugFile('ReadTiffTags first j loop done'); WriteLineToDebugFile(''); {$EndIf}
@@ -2081,7 +2131,7 @@ var
                320 : DealWithColorTable(TiffKeys[j].KeyOffset,TiffKeys[j].LengthIm);
                322 : TileWidth := TiffKeys[j].KeyOffset;
                323 : TileHeight := TiffKeys[j].KeyOffset;
-               //324 : TileOffsets := TiffKeys[j].KeyOffset;  //crashes, and not needed
+               324 : TileOffsets := TiffKeys[j].KeyOffset;  //crashes, and not needed
                338 : begin
                         ExtraSample := TiffKeys[j].KeyOffset;
                         TStr := '  ExtraSample ' + IntToStr(ExtraSample);
@@ -2236,20 +2286,11 @@ var
                          else begin
                             TStr := LogASCIIdata(TiffKeys[j].KeyOffset,TiffKeys[j].LengthIm);
                          end;
-                         if (UpperCase(TStr) <> 'NAN') and IsNumeric(TStr) then CurrentMissing := StrToFloat(Tstr);
+                         if (UpperCase(TStr) <> 'NAN') and IsNumeric(TStr) then CurrentMissing := round(StrToFloat(Tstr));
                       end;
             end {case};
-            if j=13 then begin
-               {$If Defined(RecordKeys)} WriteLineToDebugFile(IntegerToString(TiffKeys[j].Tag,8)); {$EndIf}
-               {$If Defined(RecordKeys)} WriteLineToDebugFile(TIFFTypeName(TiffKeys[j].fType)); {$EndIf}
-               {$If Defined(RecordKeys)} WriteLineToDebugFile(IntegerToString(TiffKeys[j].LengthIm,8)); {$EndIf}
-               {$If Defined(RecordKeys)} WriteLineToDebugFile(IntegerToString(TiffKeys[j].KeyOffset,10)); {$EndIf}
-               {$If Defined(RecordKeys)} WriteLineToDebugFile(TiffTagName(TiffKeys[j].Tag)); {$EndIf}
-               {$If Defined(RecordKeys)} WriteLineToDebugFile(TStr); {$EndIf}
-            end;
-
             TStr := IntegerToString(TiffKeys[j].Tag,8) + '   ' + TIFFTypeName(TiffKeys[j].fType) + IntegerToString(TiffKeys[j].LengthIm,8) + '  ' +
-                IntegerToString(TiffKeys[j].KeyOffset,10) + '  ' + TiffTagName(TiffKeys[j].Tag) + '  ' + TStr;
+                  IntToStr(TiffKeys[j].KeyOffset) + '  ' + TiffTagName(TiffKeys[j].Tag) + '  ' + TStr;
             HeaderLogList.Add(TStr);
             {$If Defined(RecordProcessingHeader) or Defined(RecordKeys)} WriteLineToDebugFile(TStr); {$EndIf}
          end {for j};
@@ -2273,7 +2314,7 @@ var
    procedure InitializeValues;
    begin
       ProjectionDefined := false;
-      CurrentMissing := MDDef.GeotiffMissingValue;
+      TiffHeader.CurrentMissing := -1234;
       GeotiffImageDesc := '';
       ASCIIstr := '';
       FirstImage := true;
@@ -2526,7 +2567,7 @@ var
             RegVars.Registration := RegProjection;
             RegVars.pName := MapProjection.pName;
             HeaderLogList.Add('GEOTIFF registration analyzed OK');
-            {$IfDef RecordFullGeotiff} MapProjection.WriteProjParamsToDebugFile('Tiff Read Projection'); {$EndIf}
+            {$IfDef RecordFullGeotiff} MapProjection.ProjParamsToDebugFile('Tiff Read Projection'); {$EndIf}
          end;
          {$IfDef RecordprojProgress} MapProjection.WriteProjectionSummaryToDebugFile('end LoadGeotiffProjection: '); {$EndIf}
          {$If Defined(TrackWKTstring)} WriteLineToDebugFile('LoadGeotiffProjection out, map wkt=' + IntToStr(length(MapProjection.wktString))); {$EndIf}

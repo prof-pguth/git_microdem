@@ -85,8 +85,8 @@ function SimplifiedLandCoverFromGrid(LandCoverGrid : integer;  x,y : integer; va
 procedure SimplifiedLandCoverPercentages(LandCoverGrid : integer; GridLimits : tGridLimits; var ForestPC,UrbanPC,BarrenPC,WaterPC : float32);
 
 procedure SimplifyLandCoverGrid(DEM : integer);
-procedure MarkWaterMissingInAllOpenDEMs(DEM : integer; All : boolean = true);
-procedure MarkWaterMissingInThisDEM(DEM : integer);
+procedure MarkWaterMissingInAllOpenDEMsLC100(DEM : integer; All : boolean = true);
+procedure MarkWaterMissingInThisDEMLC100(DEM : integer);
 
 
 implementation
@@ -107,13 +107,13 @@ uses
    PetImage,PetMath,PetDBUtils,Toggle_db_use,nevadia_main,DEMDef_routines;
 
 
-procedure MarkWaterMissingInThisDEM(DEM : integer);
+procedure MarkWaterMissingInThisDEMLC100(DEM : integer);
 begin
-   MarkWaterMissingInAllOpenDEMs(DEM,false);
+   MarkWaterMissingInAllOpenDEMsLC100(DEM,false);
 end;
 
 
-procedure MarkWaterMissingInAllOpenDEMs(DEM : integer; All : boolean = true);
+procedure MarkWaterMissingInAllOpenDEMsLC100(DEM : integer; All : boolean = true);
 var
    j,lcGrid : integer;
    Fixed : int64;
@@ -128,7 +128,7 @@ begin
     if ValidDEM(lcGrid) then begin
        SimplifyLandCoverGrid(lcGrid);
        {$IfDef TrackWaterMasking} MessageToContinue('Simplified'); {$EndIf}
-       DEMGLb[lcGrid].MarkInRangeMissing(slcWater-0.001,slcWater+0.001,Fixed,false);
+       DEMGLb[lcGrid].MarkInRangeMissing(slcWater,slcWater,Fixed,false);
        {$IfDef TrackWaterMasking}
           DEMGlb[lcGrid].SelectionMap.DoBaseMapRedraw;
           MessageToContinue('Water missing on water');

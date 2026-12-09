@@ -24,7 +24,7 @@ unit gdal_tools;
       //{$Define RecordCOGdownload}
       //{$Define RecordSubsetOpen}
       //{$Define RecordDatumShift}
-      {$Define RecordWKT}
+      //{$Define RecordWKT}
       //{$Define RecordProjectionStrings}
       //{$Define RecordDEMIXCompositeDatum}
       //{$Define RecordSubsetGDAL}
@@ -77,10 +77,10 @@ const
    BiLinearString = ' -r bilinear ';
    BiCubicString = ' -r cubic ';
 
-   type
-      tgdalWarpMethod = (gdaltoGeoWGS84,gdalviaEPSG,gdaltoUTMNAD83,gdaltoadjacentUTMzone);
-   var
-      SetGDALdataStr : ANSIString;
+type
+   tgdalWarpMethod = (gdaltoGeoWGS84,gdalviaEPSG,gdaltoUTMNAD83,gdaltoadjacentUTMzone);
+var
+   SetGDALdataStr : ANSIString;
 
    function GetGDALFileNames : boolean;
    function GetGDALversion : ANSIstring;
@@ -88,8 +88,10 @@ const
    function GDALImageFormat(Ext : ExtStr; OnlyGDAL : boolean = false) :  boolean;
    function GDALGridFormat(Ext : ExtStr; OnlyGDAL : boolean = false) :  boolean;
 
-   procedure GDALcommand(BatchName : PathStr; cmd : ShortString; Log : boolean = true);
-   procedure StartGDALbatchFile(var BatchFile : tStringList);
+   //assemble command, execute, and open map
+      procedure GDALcommand(BatchName : PathStr; cmd : ShortString; Log : boolean = true);
+      procedure StartGDALbatchFile(var BatchFile : tStringList);
+      function GDAL_DEM_command(OpenMap : boolean; InputDEM : integer; cmd : ANSIstring; OutName : PathStr; mt : byte = mtElevSpectrum; ElevUnits : byte = euUndefined) : integer;
 
    procedure GDAL_netcdf(fName : PathStr ='');
 
@@ -97,8 +99,6 @@ const
    function GDALextentBoxUTM(BoundBox : sfBoundBox) : shortstring; overload;
    function GDALextentBoxLatLong(BoundBox : sfBoundBox) : shortString;
    function GDALextentBoxGeo(BoundBox : sfBoundBox) : shortstring;
-
-   procedure ResaveAsGDALgeotiff(fName : PathStr);
 
    //GDALinfo
        function GDALinfoOutputFName(fname : PathStr) : PathStr;
@@ -112,12 +112,8 @@ const
    procedure GDAL_Convert_JSON(var fName : pathStr);
    procedure GDAL_Fill_Holes(InName : PathStr);
    function GDAL_upsample_DEM(OpenMap : boolean; DEM : integer; Bilinear : boolean; Spacing : float32 = -99; OutName : PathStr = '') : integer;
-   function GDAL_warp_DEM(OpenMap : boolean; DEM : integer; OutName : PathStr; xspace,yspace : float32; IntString : shortstring = biLinearString) : integer;
    function GDAL_downsample_DEM_1sec(OpenMap : boolean; DEM : integer; OutName : PathStr) : integer;
-
-   procedure GDAL_replace_42112_tag(DEMName : PathStr; ReplaceStr : shortstring = '');
-
-   function GDAL_translateUTM(InName,OutName : PathStr; WGS84,NHemi : boolean;  UTMzone : int16) : shortstring;
+   function GDAL_warp_DEM(OpenMap : boolean; DEM : integer; OutName : PathStr; xspace,yspace : float32; IntString : shortstring = biLinearString) : integer;
 
    procedure GDALConvertImagesToGeotiff(fName : PathStr = ''; Recycle : boolean = true);
    function GDAL_Translate_2_geotiff(fName : PathStr; OutName : PathStr = ''; ExtraOptions : ANSIString = ''; TrashOriginal : boolean = true) : PathStr;
@@ -132,11 +128,9 @@ const
 
    procedure GDAL_Raster_Calculator(Expression : shortstring);
 
-   function ExtractFromMonsterTIFFforBoundingBox(InName : PathStr; bb : sfBoundBox; OpenMap : boolean; ShortName : shortstring; OutfName : PathStr = '') : integer;
-   function GDAL_WebExtractFromMonsterTIFFforBoundingBox(WebName : PathStr; bb : sfBoundBox; OpenMap : boolean; ShortName : shortstring; OutfName : PathStr = '') : integer;
-
-   function GDAL_DEM_command(OpenMap : boolean; InputDEM : integer; cmd : ANSIstring; OutName : PathStr; mt : byte = mtElevSpectrum; ElevUnits : byte = euUndefined) : integer;
-
+   //extract small(er) area from huge Geotiff files
+      function ExtractFromMonsterTIFFforBoundingBox(InName : PathStr; bb : sfBoundBox; OpenMap : boolean; ShortName : shortstring; OutfName : PathStr = '') : integer;
+      function GDAL_WebExtractFromMonsterTIFFforBoundingBox(WebName : PathStr; bb : sfBoundBox; OpenMap : boolean; ShortName : shortstring; OutfName : PathStr = '') : integer;
 
    //create grids from DEM
       function GDAL_SlopeMap_ZT(OpenMap : boolean; DEM : integer; outname : shortstring = '') : integer;
@@ -161,10 +155,12 @@ const
 
    //merge files
       procedure CallGDALMerge(var MergefName : PathStr; InNames : tStringList; MissingData : integer = 255);
-      procedure UseGDAL_VRT_to_merge(var MergefName{,OutVRT} : PathStr; OutNames : tStringList; Added : ShortString = '');
+      procedure UseGDAL_VRT_to_merge(var MergefName : PathStr; OutNames : tStringList; Added : ShortString = '');
 
-   //satellite imagery
+   //satellite multiband imagery or DEMs with multiple layers in single file
       procedure GDALBandExtraction;
+      procedure GDALExtractSingleBandFromGeotiff(Band : integer; Infile,Outfile : PathStr);
+
       procedure GDALcreatemultibandTIFF;
       procedure GDALSubsetSatImageToMatchMap(MapOwner : tMapForm; GDAL_program : PathStr);
       procedure ResampleSentinel_1(Path : PathStr; Recycle : boolean = false);
@@ -173,7 +169,7 @@ const
    //projection and datum issues
       procedure GDALAssignProjectionViaWKTorEPSG(DEMName,ProjWKTFileNameOrEPSG : PathStr);
       procedure CompositeDatumShiftWithGDAL(var InName,SaveName : shortstring; s_SRSstring,t_srsstring : shortstring);
-      procedure ShiftAFile_UTM_WGS84_EGM2008(fName,SaveName : PathStr; VertCode,HorizCode,UTMzone : shortstring);
+      procedure ShiftAFile_UTM_WGS84_EGM2008(fName,SaveName : PathStr; VertCode,HorizCode : shortstring; UTMzone : integer; LatHemi : char);
 
       procedure GDALGeotiffToWKT(fName : PathStr);
       function CreateWKTfileForGeotiff(fName : PathStr) : PathStr;
@@ -181,7 +177,7 @@ const
 
       procedure GDALregister(LatLong : boolean; GISNum : Integer; ImageName : PathStr; LatHemi : AnsiChar);
       procedure ShiftToUTM_WGS84_EGM2008(inName,SaveName : PathStr; s_SRSstring : shortString; UTMzone : integer);
-      procedure VerticalDatumShiftWithGDALtoEGM2008(DEM : integer; var SaveName : PathStr);
+      function VerticalDatumShiftWithGDALtoEGM2008(DEM : integer; var SaveName : PathStr; ReloadDEM : boolean = false) : boolean;
       procedure MultipleGDALcompositedatumshift;
 
    {$IfDef IncludePython}
@@ -245,6 +241,15 @@ const
        else Result := 0;
     end;
 
+    function ExtractFromMonsterTIFFforBoundingBox(InName : PathStr; bb : sfBoundBox; OpenMap : boolean; ShortName : shortstring; OutfName : PathStr = '') : integer;
+    begin
+       Result := GDALsubsetGridAndOpen(bb,true,InName,false);
+       if ValidDEM(Result) then begin
+          DEMGlb[Result].AreaName := ShortName;
+          if (OutfName <> '') then DEMGlb[Result].WriteNewFormatDEM(OutfName);
+          if OpenMap then CreateDEMSelectionMap(Result,true,true,MDDef.DefaultElevationColors);
+       end;
+    end;
 
 
    procedure RotateTiff(DEM : integer);
@@ -259,153 +264,85 @@ const
       gcp_y_axis_bm_px, gcp_y_axis_bm_py, gcp_y_axis_bm_mx, gcp_y_axis_bm_my: Double;
 
 
-              procedure ComputeTransform;
-              var
-                // Structural variables
-                deltaX_X, deltaX_Y: Double;
-                deltaY_X, deltaY_Y: Double;
-                distX, angleX, scaleX: Double;
-                distY, angleY, scaleY: Double;
-              begin
-                (*
-                // 1. Assign your specific Ground Control Point values
-                gcp_origin_px := 0;   gcp_origin_py := 0;   gcp_origin_mx := 490004.1;  gcp_origin_my := 4000006.2;
-                gcp_x_axis_bm_px := 400; gcp_x_axis_bm_py := 0;   gcp_x_axis_bm_mx := 500000.0;  gcp_x_axis_bm_my := 4000000.5;
-                gcp_y_axis_bm_px := 0;   gcp_y_axis_bm_py := 325; gcp_y_axis_bm_mx := 489992.7;  gcp_y_axis_bm_my := 3989992.9;
-                *)
+        procedure ComputeTransform;
+        var
+          deltaX_X, deltaX_Y: Double;
+          deltaY_X, deltaY_Y: Double;
+          distX, angleX, scaleX: Double;
+          distY, angleY, scaleY: Double;
+        begin
+          (*
+          // 1. Assign specific Ground Control Point values
+          gcp_origin_px := 0;   gcp_origin_py := 0;   gcp_origin_mx := 490004.1;  gcp_origin_my := 4000006.2;
+          gcp_x_axis_bm_px := 400; gcp_x_axis_bm_py := 0;   gcp_x_axis_bm_mx := 500000.0;  gcp_x_axis_bm_my := 4000000.5;
+          gcp_y_axis_bm_px := 0;   gcp_y_axis_bm_py := 325; gcp_y_axis_bm_mx := 489992.7;  gcp_y_axis_bm_my := 3989992.9;
+          *)
 
-                // 2. Set base translation origin from (0,0) point
-                ResultMatrix.XOrigin := gcp_origin_mx;
-                ResultMatrix.YOrigin := gcp_origin_my;
+          // 2. Set base translation origin from (0,0) point
+          ResultMatrix.XOrigin := gcp_origin_mx;
+          ResultMatrix.YOrigin := gcp_origin_my;
 
-                // 3. Process the X-Axis movements (GCP 2 to GCP 3)
-                deltaX_X := gcp_x_axis_bm_mx - gcp_origin_mx;
-                deltaX_Y := gcp_x_axis_bm_my - gcp_origin_my;
+          // 3. Process the X-Axis movements (GCP 2 to GCP 3)
+          deltaX_X := gcp_x_axis_bm_mx - gcp_origin_mx;
+          deltaX_Y := gcp_x_axis_bm_my - gcp_origin_my;
 
-                distX  := Sqrt(Sqr(deltaX_X) + Sqr(deltaX_Y));
-                angleX := ArcTan2(deltaX_Y, deltaX_X);
-                scaleX := distX / (gcp_x_axis_bm_px - gcp_origin_px);
+          distX  := Sqrt(Sqr(deltaX_X) + Sqr(deltaX_Y));
+          angleX := ArcTan2(deltaX_Y, deltaX_X);
+          scaleX := distX / (gcp_x_axis_bm_px - gcp_origin_px);
 
-                // 4. Process the Y-Axis movements (GCP 2 to GCP 1)
-                deltaY_X := gcp_y_axis_bm_mx - gcp_origin_mx;
-                deltaY_Y := gcp_y_axis_bm_my - gcp_origin_my;
+          // 4. Process the Y-Axis movements (GCP 2 to GCP 1)
+          deltaY_X := gcp_y_axis_bm_mx - gcp_origin_mx;
+          deltaY_Y := gcp_y_axis_bm_my - gcp_origin_my;
 
-                distY  := Sqrt(Sqr(deltaY_X) + Sqr(deltaY_Y));
-                angleY := ArcTan2(deltaY_Y, deltaY_X);
-                scaleY := distY / (gcp_y_axis_bm_py - gcp_origin_py);
+          distY  := Sqrt(Sqr(deltaY_X) + Sqr(deltaY_Y));
+          angleY := ArcTan2(deltaY_Y, deltaY_X);
+          scaleY := distY / (gcp_y_axis_bm_py - gcp_origin_py);
 
-                // 5. Build affine transformation coefficients
-                ResultMatrix.PixelWidth  := scaleX * Cos(angleX);
-                ResultMatrix.ColRotation := scaleX * Sin(angleX);
-                ResultMatrix.RowRotation := scaleY * Cos(angleY);
-                ResultMatrix.PixelHeight := scaleY * Sin(angleY);
+          // 5. Build affine transformation coefficients
+          ResultMatrix.PixelWidth  := scaleX * Cos(angleX);
+          ResultMatrix.ColRotation := scaleX * Sin(angleX);
+          ResultMatrix.RowRotation := scaleY * Cos(angleY);
+          ResultMatrix.PixelHeight := scaleY * Sin(angleY);
 
-                // Output formatting matching standard GDAL structure
-                writeLineToDebugFile('Computed Affine Matrix Coefficients:');
-                writeLineToDebugFile(Format('GT(0) X Origin:       %10.4f', [ResultMatrix.XOrigin]));
-                writeLineToDebugFile(Format('GT(1) Pixel Width:    %10.4f', [ResultMatrix.PixelWidth]));
-                writeLineToDebugFile(Format('GT(2) Row Rotation:   %10.4f', [ResultMatrix.RowRotation]));
-                writeLineToDebugFile(Format('GT(3) Y Origin:       %10.4f', [ResultMatrix.YOrigin]));
-                writeLineToDebugFile(Format('GT(4) Col Rotation:   %10.4f', [ResultMatrix.ColRotation]));
-                writeLineToDebugFile(Format('GT(5) Pixel Height:   %10.4f', [ResultMatrix.PixelHeight]));
-              end;
-
+          // Output formatting matching standard GDAL structure
+          writeLineToDebugFile('Computed Affine Matrix Coefficients:');
+          writeLineToDebugFile(Format('GT(0) X Origin:       %10.4f', [ResultMatrix.XOrigin]));
+          writeLineToDebugFile(Format('GT(1) Pixel Width:    %10.4f', [ResultMatrix.PixelWidth]));
+          writeLineToDebugFile(Format('GT(2) Row Rotation:   %10.4f', [ResultMatrix.RowRotation]));
+          writeLineToDebugFile(Format('GT(3) Y Origin:       %10.4f', [ResultMatrix.YOrigin]));
+          writeLineToDebugFile(Format('GT(4) Col Rotation:   %10.4f', [ResultMatrix.ColRotation]));
+          writeLineToDebugFile(Format('GT(5) Pixel Height:   %10.4f', [ResultMatrix.PixelHeight]));
+        end;
 
 
       function AddGCP(x,y : integer; var px,py,mx,my : double) : shortstring;
-      //var
-         //XUTM,YUTM : float64;
       begin
          DEMglb[DEM].DEMGridtoUTM(x,y,mx,my);
          px := x;
          py := pred(DEMglb[DEM].DEMheader.NumRow)-y;
-         //Result := ' -gcp ' + IntToStr(x) + ' ' + IntToStr(pred(DEMglb[DEM].DEMheader.NumRow)-y) + ' ' + RealToString(xutm,-12,-1) +  ' ' + RealToString(yutm,-12,-1);
       end;
 
    var
-      //cmd, t_srsstring,aLine : shortstring;
       affine_fName : PathStr;
       XUTM,YUTM : float64;
-   begin
+   begin {procedure RotateTiff}
       {$IfDef RecordRotate} WriteLineToDebugFile('RotateTiff in ' + DEMglb[DEM].AreaName); {$EndIf}
 
       AddGCP(0,pred(DEMglb[DEM].DEMheader.NumRow), gcp_origin_px, gcp_origin_py, gcp_origin_mx, gcp_origin_my);
       AddGCP(pred(DEMglb[DEM].DEMheader.NumCol),pred(DEMglb[DEM].DEMheader.NumRow),gcp_x_axis_bm_px, gcp_x_axis_bm_py, gcp_x_axis_bm_mx, gcp_x_axis_bm_my);
       AddGCP(0,0,gcp_y_axis_bm_px, gcp_y_axis_bm_py, gcp_y_axis_bm_mx, gcp_y_axis_bm_my);
       ComputeTransform;
-       DEMglb[DEM].DEMGridtoUTM(0,0,XUTM,YUTM);
-       DEMglb[DEM].DEMheader.DEMUsed := UTMBasedDEM;
-       DEMglb[DEM].DEMheader.DataSpacing := SpaceMeters;
-       DEMglb[DEM].DEMheader.DEMxSpacing := DEMglb[DEM].AverageXSpace;
-       DEMglb[DEM].DEMheader.DEMySpacing := DEMglb[DEM].AverageYSpace;
-       DEMglb[DEM].DEMheader.SWCornerX := xutm;
-       DEMglb[DEM].DEMheader.SWCornerY := yutm;
+      DEMglb[DEM].DEMGridtoUTM(0,0,XUTM,YUTM);
+      DEMglb[DEM].DEMheader.DEMUsed := UTMBasedDEM;
+      DEMglb[DEM].DEMheader.DataSpacing := SpaceMeters;
+      DEMglb[DEM].DEMheader.DEMxSpacing := DEMglb[DEM].AverageXSpace;
+      DEMglb[DEM].DEMheader.DEMySpacing := DEMglb[DEM].AverageYSpace;
+      DEMglb[DEM].DEMheader.SWCornerX := xutm;
+      DEMglb[DEM].DEMheader.SWCornerY := yutm;
       affine_fname := MDtempDir + 'affine_utm_' + DEMglb[DEM].AreaName + '.tif';
       DEMglb[DEM].SaveAsGeotiffWithAffine(ResultMatrix,true,affine_fName);
       DEMglb[DEM].ReloadDEM(true);
-
-
-(*
-      type
-  TAffineMatrix = record
-    XOrigin: Double; // GT(0)
-    PixelWidth: Double; // GT(1)
-    RowRotation: Double; // GT(2)
-    YOrigin: Double; // GT(3)
-    ColRotation: Double; // GT(4)
-    PixelHeight: Double; // GT(5)
-  end;
-*)
-
-
-(*
-      temp_gcp_fname := MDtempDir + 'rot_utm_' + DEMglb[DEM].AreaName + '.tif';
-      cmd := GDAL_translate_name + AddGCP(0,0) +
-                                   AddGCP(0,pred(DEMglb[DEM].DEMheader.NumRow)) +
-                                   AddGCP(pred(DEMglb[DEM].DEMheader.NumCol),pred(DEMglb[DEM].DEMheader.NumRow)) +
-                                   AddGCP(pred(DEMglb[DEM].DEMheader.NumCol),0) + ' ' +
-                                   DEMglb[DEM].GeotiffDEMName  + ' ' +
-                                   temp_gcp_fname;
-      {$IfDef RecordRotate} WriteLineToDebugFile(cmd); {$EndIf}
-
-      //WinExecAndWait32(cmd,true,MDdef.ShowWinExec);
-      final_gcp_Name := MDtempDir + 'final_gcp_rot_utm_' + DEMglb[DEM].AreaName + '.tif';
-      t_srsstring := ' -t_srs EPSG:' + '326' + AddDayMonthLeadingZero(DEMglb[DEM].DEMHeader.UTMzone);
-      cmd := GDAL_warp_name + ' -order 1 ' + GDAL_Geotiff_str + t_srsstring + ' ' +  temp_gcp_fname + ' ' + final_gcp_Name;
-      {$IfDef RecordRotate} WriteLineToDebugFile(cmd); {$EndIf}
-      //WinExecAndWait32(cmd,true,MDdef.ShowWinExec);
-
-      cmd := GDAL_warp_name + ' -of ' + ' -order 1 -s_srs "EPSG:4326" ' +  t_srsstring +
-            AddGCP(0,0) +
-            AddGCP(0,pred(DEMglb[DEM].DEMheader.NumRow)) +
-            AddGCP(pred(DEMglb[DEM].DEMheader.NumCol),pred(DEMglb[DEM].DEMheader.NumRow)) +
-            AddGCP(pred(DEMglb[DEM].DEMheader.NumCol),0) + ' ' +
-            final_gcp_Name + ' ' + DEMglb[DEM].GeotiffDEMName;
-      {$IfDef RecordRotate} WriteLineToDebugFile(cmd); {$EndIf}
-      WinExecAndWait32(cmd,true,MDdef.ShowWinExec);
-*)
-
-(*
-
-gdal_translate \
-  -gcp 100 200 450120 4235600 \
-  -gcp 950 210 458900 4235550 \
-  -gcp 120 890 450180 4228100 \
-  -gcp 960 900 458950 4228050 \
-  input.tif temp_gcp.tif
-*)
-   end;
-
-
-    function ExtractFromMonsterTIFFforBoundingBox(InName : PathStr; bb : sfBoundBox; OpenMap : boolean; ShortName : shortstring; OutfName : PathStr = '') : integer;
-    begin
-       Result := GDALsubsetGridAndOpen(bb,true,InName,false);
-       if ValidDEM(Result) then begin
-          DEMGlb[Result].AreaName := ShortName;
-          if (OutfName <> '') then DEMGlb[Result].WriteNewFormatDEM(OutfName);
-          if OpenMap then CreateDEMSelectionMap(Result,true,true,MDDef.DefaultElevationColors);
-       end;
-     end;
+   end {procedure RotateTiff};
 
 
 procedure GDAL_info_forCOGsInTable;
@@ -440,7 +377,6 @@ var
    fName,fName2,outName : PathStr;
    DefaultFilter : byte;
    BatchFile,FileNames : tStringList;
-   //UTMzone,
    i : Integer;
    ch : ANSIchar;
    TStr2,outer,InProj,OutEPSG : shortString;
@@ -795,7 +731,7 @@ begin
 end;
 
 
-
+(*
 procedure GDAL_replace_42112_tag(DEMName : PathStr; ReplaceStr : shortstring = '');
 // not working, 3/17/2024
 var
@@ -812,7 +748,7 @@ begin
    end
    else MessageToContinue('GDAL_remove_42112_tag failure,' + RunDOSwindow + bfile);
 end;
-
+*)
 
 
 procedure GDALAssignProjectionViaWKTorEPSG(DEMName,ProjWKTFileNameOrEPSG : PathStr);
@@ -1046,8 +982,6 @@ end;
 
 
 function GDAL_upsample_DEM(OpenMap : boolean; DEM : integer; Bilinear : boolean; Spacing : float32 = -99; OutName : PathStr = '') : integer;
-//var
-   //SpaceStr : shortString;
 begin
    {$If Defined(RecordSave) or Defined(RecordGDAL)} WriteLineToDebugFile('GDAL_upsample_DEM in'); {$EndIf}
    if IsGDALFilePresent(GDAL_Warp_Name) then begin
@@ -1068,33 +1002,8 @@ begin
    end;
 end;
 
+
 (*
-procedure GDAL_dual_UTM(DEM : integer);
-var
-   OutName : PathStr;
-   UTMSpacing : float64;
-   SpaceStr : shortString;
-   Code : int32;
-begin
-   {$If Defined(RecordSave) or Defined(RecordGDAL)} WriteLineToDebugFile('GDALresamplethin1Click'); {$EndIf}
-   if IsGDALFilePresent(GDAL_Warp_Name) then begin
-      UTMSpacing := 30;
-      ReadDefault('UTMSpacing (m)',UTMSpacing);
-
-      Code := 32600;      {WGS84 default}
-      if (DEMGlb[DEM].DEMheader.LatHemi = 'S') then Code := Code + 100;
-      Code := Code + DEMGlb[DEM].DEMheader.UTMZone;
-
-      SpaceStr := ' -t_srs EPSG:' + IntToStr(Code) + ' ';  //-tr ' + RealToString(UTMSpacing,-12,-8) + ' ' + RealToString(UTMSpacing,-12,-8);
-
-      OutName := MDTempDir + DEMGlb[DEM].AreaName + '_resamp_UTM_cubic.tif';
-      GDAL_warp_DEM(true,DEM,OutName,UTMSpacing,UTMSpacing,' -r cubic ',SpaceStr);
-      OutName := MDTempDir + DEMGlb[DEM].AreaName + '_resamp_UTM_linear.tif';
-      GDAL_warp_DEM(true,DEM,OutName,UTMSpacing,UTMSpacing,' -r bilinear ',SpaceStr);
-   end;
-end;
-*)
-
 procedure ResaveAsGDALgeotiff(fName : PathStr);
 var
    OldName : PathStr;
@@ -1103,6 +1012,7 @@ begin
    SysUtils.RenameFile(fName,OldName);
    GDAL_Translate_2_geotiff(OldName,fName);
 end;
+*)
 
 
 function GDALextentBoxUTM(xmin,ymin,xmax,ymax : float64) : shortstring;
@@ -1349,14 +1259,22 @@ end;
       end;
 
 
+      procedure GDALExtractSingleBandFromGeotiff(Band : integer; Infile,Outfile : PathStr);
+      var
+          Extra : shortString;
+      begin
+         Extra := ' -b ' + IntToStr(Band);
+         GDAL_Translate_2_geotiff(Infile,OutFile,Extra,False);
+      end;
+
+
       procedure GDALBandExtraction;
       var
          FilesWanted : tStringList;
          DefaultFilter : byte;
          fName,fName2 : PathStr;
          i,j,NumBands : integer;
-         Extra : shortString;
-      begin
+       begin
          {$IfDef RecordReformat} WriteLineToDebugFile('TDemHandForm.GDALbandextraction1Click in'); {$EndIf}
          FilesWanted := tStringList.Create;
          FilesWanted.Add(MainMapData);
@@ -1370,8 +1288,7 @@ end;
                for j := 1 to NumBands do begin
                   UpDateProgressBar(j/NumBands);
                   fName2 := ExtractFilePath(fName) + ExtractFileNameNoExt(fName) + '_b' + IntToStr(j) + '.tif';
-                  Extra := ' -b ' + IntToStr(j);
-                  GDAL_Translate_2_geotiff(fName,fName2,Extra,False);
+                  GDALExtractSingleBandFromGeotiff(j,fName,fName2);
                end;
             end;
          end;
@@ -1825,6 +1742,7 @@ end;
       end;
 
 
+      (*
       function GDAL_translateUTM(InName,OutName : PathStr; WGS84,NHemi : boolean;  UTMzone : int16) : shortstring;
       var
          Code : integer;
@@ -1835,7 +1753,7 @@ end;
          Code := Code + UTMZone;
          Result := GDAL_translate_name + ' -of Gtiff' + ' -a_srs EPSG:' + IntToStr(Code) + ' ' + inName + ' ' + OutName;
       end;
-
+      *)
 
       procedure StartGDALbatchFile(var BatchFile : tStringList);
       begin
@@ -1879,15 +1797,16 @@ begin
 end;
 
 
-procedure VerticalDatumShiftWithGDALtoEGM2008(DEM : integer; var SaveName : PathStr);
+function VerticalDatumShiftWithGDALtoEGM2008(DEM : integer; var SaveName : PathStr; ReloadDEM : boolean = false) : boolean;
 var
    InName : PathStr;
    UTMzone : shortstring;
    s_SRSstring,t_srsstring : shortstring;
 begin
    {$If Defined(RecordDatumShift)} WriteLineToDebugFile('VerticalDatumShiftWithGDAL in, ' + DEMGlb[DEM].AreaName); {$EndIf}
+   Result := false;
    if (DEMGlb[DEM].DEMHeader.VerticalCSTypeGeoKey = VertCSEGM2008) then begin
-      MessageToContinue('DEM already EGM2008');
+      //MessageToContinue('DEM already EGM2008');
       exit;
    end;
    if (SaveName = '') then begin
@@ -1900,6 +1819,14 @@ begin
       //goes from WGS84 EGM96 to WGS84 EGM200
       s_SRSstring := ' -s_srs EPSG:4326+' + IntToStr(VertCSEGM96);
       t_srsstring := ' -t_srs EPSG:4326+' + IntToStr(VertCSEGM2008);
+   end
+   else if (DEMGlb[DEM].DEMHeader.VerticalCSTypeGeoKey = VertCSEGM96) and (DEMGlb[DEM].DEMHeader.DEMUsed = UTMBasedDEM) then begin
+      //goes from WGS84 EGM96 to WGS84 EGM200
+      if DEMGlb[DEM].DEMHeader.LatHemi = 'S' then UTMzone := '327' else UTMzone := '326';
+      UTMzone := UTMZone + AddDayMonthLeadingZero(DEMGlb[DEM].DEMHeader.UTMzone) + '+';
+
+      s_SRSstring := ' -s_srs EPSG:' + UTMzone + IntToStr(VertCSEGM96);
+      t_srsstring := ' -t_srs EPSG:' + UTMzone + IntToStr(VertCSEGM2008);
    end
    else begin
        if (DEMGlb[DEM].DEMMapProj.h_DatumCode = 'NAD83') or (DEMGlb[DEM].DEMMapProj.h_DatumCode = 'WGS84') or (DEMGlb[DEM].DEMMapProj.h_DatumCode = 'ETRS89') and (DEMGlb[DEM].DEMHeader.DEMUsed = UTMBasedDEM) then begin
@@ -1915,31 +1842,46 @@ begin
    end;
    InName := DEMGlb[DEM].GeotiffDEMName;
    CompositeDatumShiftWithGDAL(InName,SaveName,s_SRSstring,t_srsstring);
+   Result := true;
+   if ReloadDEM then begin
+      DEMglb[DEM].DEMFileName := SaveName;
+      DEMglb[DEM].ReloadDEM(false);
+   end;
    {$If Defined(RecordDatumShift)} WriteLineToDebugFile('VerticalDatumShiftWithGDAL out'); {$EndIf}
 end;
 
 
- procedure ShiftAFile_UTM_WGS84_EGM2008(fName,SaveName : PathStr; VertCode,HorizCode,UTMzone : shortstring);
+ procedure ShiftAFile_UTM_WGS84_EGM2008(fName,SaveName : PathStr; VertCode,HorizCode : shortstring; UTMzone : integer; LatHemi : char);
+ //the codes for the incoming file must be specified, even if they are in the Geotiff
+ //HorizCode is ASCII text, no numbers
+ //VertCode is EPSG number as text
  var
-    s_SRSstring,t_srsstring,OutVert : shortstring;
+    s_SRSstring,t_srsstring,OutVert,OutHoriz : shortstring;
+    EPSG : integer;
  begin
     if FileExists(SaveName) then begin
        {$If Defined(RecordDEMIXCompositeDatum)} WriteLineToDebugFile('ShiftAFile_UTM_WGS84_EGM2008 Already shifted=' + fName); {$EndIf}
     end
     else begin
        {$If Defined(RecordDEMIXCompositeDatum)} WriteLineToDebugFile('ShiftAFile_UTM_WGS84_EGM2008 ShiftAFile=' + fName + '  horiz code=' + HorizCode); {$EndIf}
-      if HorizCode = 'NAD83' then begin
-         HorizCode := '269' + UTMZone;
-      end
-      else if HorizCode = 'WGS84' then begin
-         HorizCode := '269' + UTMZone;
-      end
-      else if HorizCode = 'ETRS89' then begin
-         HorizCode := '258' + UTMZone;
-      end
-      else if (HorizCode = 'GCS_WGS') then begin
+      if (HorizCode = 'GCS_WGS') then begin
          HorizCode := '4326'
+      end
+      else begin
+         if HorizCode = 'NAD83' then begin
+            EPSG := 26900 + UTMZone;
+         end
+         else if HorizCode = 'WGS84' then begin
+            EPSG := 26900 + UTMZone;
+         end
+         else if HorizCode = 'ETRS89' then begin
+            EPSG := 25800 + UTMZone;
+         end
+         else EPSG :=StrToInt(HorizCode);
+         if (LatHemi = 'S') then EPSG := EPSG + 100;
+         HorizCode := IntToStr(EPSG);
       end;
+
        if (VertCode = 'NAVD88') then begin
           VertCode := '+' + IntToStr(VertCSNAVD88);
        end
@@ -1947,18 +1889,22 @@ end;
           Vertcode := '+' + VertCode
        end;
        OutVert := '+3855';
-       if (Length(UTMzone) = 3) and (UTMZone[3] = 'S') then UTMZone :=  '327' + Copy(UTMzone,1,2)
-       else UTMZone := '326' + UTMzone;
+       EPSG := 26900 + UTMZone;
+       if LatHemi = 'S' then EPSG := EPSG + 100;
+       OutHoriz := IntToStr(EPSG);
+
+       //if (Length(UTMzone) = 3) and (UTMZone[3] = 'S') then UTMZone :=  '327' + Copy(UTMzone,1,2)
+       //else UTMZone := '326' + UTMzone;
        s_SRSstring := ' -s_srs EPSG:' + HorizCode + VertCode;
-       t_srsstring := ' -t_srs EPSG:' + UTMZone + OutVert;  //WGS84 + EGM2008
+       t_srsstring := ' -t_srs EPSG:' + OutHoriz + OutVert;  //WGS84 + EGM2008
        CompositeDatumShiftWithGDAL(fName,SaveName,s_SRSstring,t_srsstring);
     end;
  end;
 
 
 procedure CompositeDatumShiftWithGDAL(var InName,SaveName : PathStr; s_SRSstring,t_srsstring : shortstring);
-//  s_SRSstring can be empty is the source Geotiff has the corrrect projection assigned
-//  s_SRSstring will overwrite existing source Geotiff, or assign it it undefined
+//  s_SRSstring can be empty if source Geotiff has corrrect projection assigned
+//  s_SRSstring will overwrite existing source Geotiff, or assign it if undefined
 const
    NoUnitShift = '-wo MULT_FACTOR_VERTICAL_SHIFT=1 ';
 var
@@ -1978,7 +1924,7 @@ begin
       EndBatchFile(aName,BatchFile);
    end
    else begin
-       MessageToContinue('Not a TIF file: ' + InName);
+       MessageToContinue('Not TIFF file: ' + InName);
    end;
 end;
 

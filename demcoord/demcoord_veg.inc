@@ -35,7 +35,7 @@ begin
             NewHeadRecs.DEMPrecision := FloatingPointDEM;
 
             CreateOpenAndZeroNewDEM(true,NewHeadRecs,VegGrid[1],'',InitDEMmissing);
-            DEMGlb[VegGrid[1]].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[VegGrid[1]].FullDEMGridLimits,OldVeg,hfEverything);
+            DEMGlb[VegGrid[1]].FillHolesSelectedBoxFromReferenceDEM(OldVeg,hfEverything);
             fName := ExtractFilePath(fName) + 'New_veg.dem';
             if GetFileNameDefaultExt('new vegetation grid','DEM|*.DEM',FName) then begin
                {$IfDef RecordVegGrid} WriteLineToDebugFile('Save new grid'); {$EndIf}

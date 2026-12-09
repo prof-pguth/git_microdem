@@ -61,6 +61,7 @@ type
     CheckBox5: TCheckBox;
     Label6: TLabel;
     Edit4: TEdit;
+    RedrawSpeedButton12: TSpeedButton;
     procedure HelpBtnClick(Sender: TObject);
     procedure BitBtn1Click(Sender: TObject);
     procedure BitBtn2Click(Sender: TObject);
@@ -85,6 +86,7 @@ type
     procedure BitBtn7Click(Sender: TObject);
     procedure BitBtn8Click(Sender: TObject);
     procedure Edit4Change(Sender: TObject);
+    procedure RedrawSpeedButton12Click(Sender: TObject);
   private
     { Private declarations }
      CreatingForm : boolean;
@@ -365,6 +367,11 @@ begin
       MapForm.MapDraw.ResetMarginalia;
       MapForm.DoFastMapRedraw;
    end;
+end;
+
+procedure TPickGrid.RedrawSpeedButton12Click(Sender: TObject);
+begin
+   RedrawGrid;
 end;
 
 initialization

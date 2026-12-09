@@ -19,7 +19,8 @@ interface
 
 uses
   Winapi.Windows, Winapi.Messages, System.SysUtils, System.Variants, System.Classes, Vcl.Graphics,
-  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.Buttons, Vcl.ExtCtrls;
+  Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.Buttons, Vcl.ExtCtrls,
+  Petmar_types;
 
 type
   TPickAreasForm = class(TForm)
@@ -45,7 +46,7 @@ type
   end;
 
 
-function ModeForAreaSelection : tStringList;
+function ModeForAreaSelection(StartDir : PathStr) : tStringList;
 
 
 implementation
@@ -53,20 +54,20 @@ implementation
 {$R *.dfm}
 
 uses
-   Petmar,Petmar_types,
+   Petmar,
    nevadia_main,
    DEMdefs,
    Toggle_DB_use,
    DEMIX_control,DEMIX_definitions;
 
 
-function ModeForAreaSelection : tStringList;
+function ModeForAreaSelection(StartDir : PathStr) : tStringList;
 var
   PickAreasForm : TPickAreasForm;
   fName : PathStr;
-  i,PickedNum{,aThird,First,Last} : integer;
+  i,PickedNum : integer;
 begin
-    Result := DEMIX_GetListOfAreas;
+    Result := DEMIX_GetListOfAreas(StartDir);
     exit;
     PickAreasForm := TPickAreasForm.Create(Application);
     PickAreasForm.LoadDEMs;
@@ -79,10 +80,10 @@ begin
    case PickAreasForm.Mode of
          0 : Result := tStringList.Create;
          1 : begin
-                Result := DEMIX_GetListOfAreas;
+                Result := DEMIX_GetListOfAreas(StartDir);
              end;
          2 : begin
-                Result := DEMIX_GetListOfAreas;
+                Result := DEMIX_GetListOfAreas(StartDir);
                 MultiSelectSingleColumnStringList(' Areas to process',PickedNum,Result,true,true);
              end;
          3 : begin

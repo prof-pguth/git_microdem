@@ -333,8 +333,8 @@ var
 
    procedure GetRefDEMDifferenceMap(DiffType,aTestDEM : integer; DEMArea,RefPointOrArea,theDEMtype,TestDEMseriesName : shortstring);
    var
-      i,refDEMsurfaceType: integer;
-      refDEMname : shortString;
+      i : integer;
+      refDEMname,refDEMsurfaceType : shortString;
 
       function MakeTheMap(i : integer) : integer;
       var
@@ -379,13 +379,10 @@ var
          for I := 1 to MaxDEMIXDEM do begin
             if ValidDEM(RefDEMs[i]) then begin
                refDEMname := UpperCase(DEMGlb[RefDEMs[i]].AreaName);
-               refDEMsurfaceType := IsDEMaDSMorDTM(refDEMname);
+               refDEMsurfaceType := IdentifyDEMIXtileAsDTMorDSM(refDEMname);
                if StrUtils.AnsiContainsText(refDEMname,RefPointOrArea) then begin
-                  if (refDEMSurfaceType = DEMisDSM) and (theDEMtype = 'DSM') then begin
+                  if (refDEMSurfaceType = theDEMtype) then begin
                      DiffDSMDEMs[aTestDEM] := MakeTheMap(i);
-                  end
-                  else if (refDEMSurfaceType = DEMisDTM) and (theDEMtype = 'DTM') then begin
-                     DiffDTMDEMs[aTestDEM] := MakeTheMap(i);
                   end;
                end;
             end;

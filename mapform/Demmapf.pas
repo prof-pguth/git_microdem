@@ -42,9 +42,9 @@
       //{$Define RecordDerivedGrids}
       //{$Define RecordMapProj}
       //{$Define RecordMatchMaps}
-      //{$Define RecordSubsetZoom}
-      //{$Define RecordCompleteMapRedraw}
-      //{$Define RecordFastMapRedraw}
+      {$Define RecordSubsetZoom}
+      {$Define RecordCompleteMapRedraw}
+      {$Define RecordFastMapRedraw}
       //{$Define RecordSat}
       //{$Define TrackHorizontalDatum}
       //{$Define TrackDEMCorners}
@@ -1675,7 +1675,7 @@ type
     Differencemap2: TMenuItem;
     WhiteboxSphericalAverageDeviationofNormals1: TMenuItem;
     N86: TMenuItem;
-    N87: TMenuItem;
+    //N87: TMenuItem;
     DEMIXtilenames1: TMenuItem;
     Verticaldatum1: TMenuItem;
     Pixelischanges1: TMenuItem;
@@ -2911,7 +2911,7 @@ procedure CreateMedianDNgrid1Click(Sender: TObject);
     procedure Hillshade2Click(Sender: TObject);
     procedure Differencemap2Click(Sender: TObject);
     procedure WhiteboxSphericalAverageDeviationofNormals1Click(Sender: TObject);
-    procedure N87Click(Sender: TObject);
+    //procedure N87Click(Sender: TObject);
     procedure DEMIXtilenames1Click(Sender: TObject);
     procedure SetasPixelispointwithnocornershift1Click(Sender: TObject);
     procedure SetasPixelisareawithnocornershift1Click(Sender: TObject);
@@ -12107,7 +12107,7 @@ var
    MergeDEM : integer;
 begin
    if GetDEM(MergeDEM,true,'to replace all holes in ' + DEMGlb[MapDraw.DEMonMap].AreaName) then begin
-      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[MapDraw.DEMonMap].FullDEMGridLimits,MergeDEM,hfOnlyHole);
+      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(MergeDEM,hfOnlyHole);
       RespondToChangedDEM;
    end;
 end;
@@ -14569,7 +14569,7 @@ begin
       for i  := 0 to pred(FilesWanted.Count) do begin
          fName := FilesWanted.Strings[i];
          if LoadNewDEM(MergeDEM,fName,(FilesWanted.Count = 1),'','',false) then begin
-            DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[MapDraw.DEMonMap].FullDEMGridLimits,MergeDEM,ModeWanted);
+            DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(MergeDEM,ModeWanted);
             CloseSingleDEM(MergeDEM);
          end;
       end;
@@ -14763,7 +14763,7 @@ var
    MergeDEM : integer;
 begin
    if GetDEM(MergeDEM,true,'replace all values in ' + DEMGlb[MapDraw.DEMonMap].AreaName) then begin
-      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[MapDraw.DEMonMap].FullDEMGridLimits,MergeDEM,hfEverything);
+      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(MergeDEM,hfEverything);
       RespondToChangedDEM;
    end;
 end;
@@ -14773,7 +14773,7 @@ var
    MergeDEM : integer;
 begin
    if GetDEM(MergeDEM,true,'replace only valid values in ' + DEMGlb[MapDraw.DEMonMap].AreaName) then begin
-      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[MapDraw.DEMonMap].FullDEMGridLimits,MergeDEM,hfOnlyValid);
+      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(MergeDEM,hfOnlyValid);
       RespondToChangedDEM;
    end;
 end;
@@ -15989,7 +15989,7 @@ var
    MergeDEM : integer;
 begin
    if GetDEM(MergeDEM,true,'to insert elevations into ' + DEMGlb[MapDraw.DEMonMap].AreaName) then begin
-      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[MapDraw.DEMonMap].FullDEMGridLimits,MergeDEM,hfJustReferencePostings);
+      DEMGlb[MapDraw.DEMonMap].FillHolesSelectedBoxFromReferenceDEM(MergeDEM,hfJustReferencePostings);
       RespondToChangedDEM;
    end;
 end;
@@ -18477,7 +18477,7 @@ end;
 
 procedure TMapForm.LC100landcoverwaterbodies1Click(Sender: TObject);
 begin
-   MarkWaterMissingInThisDEM(MapDraw.DEMonMap);
+   MarkWaterMissingInThisDEMLC100(MapDraw.DEMonMap);
 end;
 
 procedure TMapForm.LCCstandardparallels1Click(Sender: TObject);
@@ -20405,7 +20405,7 @@ begin
    if MapDraw.DEMMap then begin
       sl.add('------------------------------------');
       sl.Add('DEM bounding box geographic: ' + sfBoundBoxToString(DEMGlb[MapDraw.DEMonMap].DEMBoundBoxGeo,6));
-      sl.Add('DEM bounding box Proj: ' + sfBoundBoxToString(DEMGlb[MapDraw.DEMonMap].DEMBoundBoxProjected,1));
+      sl.Add('DEM bounding box Proj: ' + sfBoundBoxToString(DEMGlb[MapDraw.DEMonMap].DEMBoundBoxProj,1));
    end;
    if ValidSatImage(MapDraw.SatOnMap) then begin
       sl.add('------------------------------------');
@@ -22629,7 +22629,7 @@ begin
    else begin
       if AnswerIsYes('Lat/long grid (vice UTM)') then What := cgLatLong else What := cgUTM;
       NewGrid := CreateGridToMatchMap(What);
-      DEMGlb[NewGrid].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[NewGrid].FullDEMGridLimits,MapDraw.DEMonMap,hfOnlyHole);
+      DEMGlb[NewGrid].FillHolesSelectedBoxFromReferenceDEM(MapDraw.DEMonMap,hfOnlyHole);
       DEMGlb[NewGrid].SelectionMap.RespondToChangedDEM;
    end;
 end;
@@ -22732,7 +22732,7 @@ begin
    fName := ChangeFileExt(DEMglb[MapDraw.DEMonMap].DEMFileName,'_30m_reinterpolate.tif');
    ReinterpolateDEM := DEMglb[UTMDEM].CloneAndOpenGridSetMissing(FloatingPointDEM,fName, DEMGlb[UTMDEM].DEMHeader.ElevUnits);
    {$If Defined(RecordResample)} WritelineToDebugFile('TMapForm.N1secand30mresamplesbyaveraging1Click clone done ' + fName); {$EndIf}
-   DEMGlb[ReinterpolateDEM].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[ReinterpolateDEM].FullDEMGridLimits,ArcSecDEM,hfEverything);
+   DEMGlb[ReinterpolateDEM].FillHolesSelectedBoxFromReferenceDEM(ArcSecDEM,hfEverything);
    {$If Defined(RecordResample)}  WriteLineToDebugFile('TMapForm.N1secand30mresamplesbyaveraging1Click reinterpolate done'); {$EndIf}
    DEMGlb[ReinterpolateDEM].SetUpMap(true,mtIHSReflect);
    DEMGlb[ReinterpolateDEM].SaveAsGeotiff(fName);
@@ -22907,23 +22907,6 @@ begin
 end;
 
 
-
-procedure TMapForm.N87Click(Sender: TObject);
-var
-   OutName : PathStr;
-   bb : sfBoundBox;
-begin
-    bb := MapDraw.MapCorners.BoundBoxGeo;
-    OutName := MDtempDir + 'GEDTMV1_2.tif';
-    WebExtractGEDTMorEDTM('GEDTMV1_2',bb,OutName,true);
-    OutName := MDtempDir + 'GEDTMV1_1.tif';
-    WebExtractGEDTMorEDTM('GEDTMV1_1',bb,OutName,true);
-    OutName := MDtempDir + 'GEDTMV0.tif';
-    WebExtractGEDTMorEDTM('GEDTMV0',bb,OutName,true);
-    OutName := MDtempDir + 'EDTM.tif';
-    WebExtractGEDTMorEDTM('EDTM',bb,OutName,true);
-end;
-
 procedure TMapForm.N88Click(Sender: TObject);
 begin
    MakeSyntheticSurface(true,MapDraw.DEMonMap);
@@ -22947,7 +22930,7 @@ end;
 
 
 procedure TMapForm.NASADEMtomatchthismap1Click(Sender: TObject);
-//NASA login will be required for the downloads, ASTER or NASADEM
+//NASA login will be required for downloads, ASTER or NASADEM
 const
    Buffer = 0;
 var
@@ -22962,10 +22945,13 @@ begin
          cmd := ch1 + IntegerToString(abs(Lat),2) + ch2 + IntegerToString(abs(Long),3);
          ReplaceCharacter(cmd,' ','0');
          if (Sender =  NASADEMtomatchthismap1) then begin
-            cmd := 'https://e4ftl01.cr.usgs.gov/DP132/MEASURES/NASADEM_HGT.001/2000.02.11/NASADEM_HGT_' + cmd + '.zip';
+            //cmd := 'https://e4ftl01.cr.usgs.gov/DP132/MEASURES/NASADEM_HGT.001/2000.02.11/NASADEM_HGT_' + cmd + '.zip';
+            cmd := 'https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/NASADEM_HGT.001/NASADEM_HGT_' + cmd + 'n04e028/NASADEM_HGT_' + cmd + '.zip';
          end
          else begin
-            cmd := 'https://e4ftl01.cr.usgs.gov/ASTT/ASTGTM.003/2000.03.01/ASTGTMV003_' + Uppercase(cmd) + '.zip';
+            //cmd := 'https://e4ftl01.cr.usgs.gov/ASTT/ASTGTM.003/2000.03.01/ASTGTMV003_' + Uppercase(cmd) + '.zip';        --older version
+            //cmd := 'https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/ASTGTM.003/ASTGTMV003_N13E030_dem.tif   --new download command
+            cmd := 'https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/ASTGTM.003/ASTGTMV003_' + Uppercase(cmd) + '_dem.tif';
          end;
          ExecuteFile('chrome',cmd,'');
       end;
@@ -23972,7 +23958,7 @@ procedure TMapForm.Averagetonewprojection1Click(Sender: TObject);
 begin
    {$IfDef RecordCreateGeomorphMaps} WriteLineToDebugFile('TMapForm.Averagetonewprojection1Click in'); {$EndIf}
    GetGridParameters;
-   DEMGlb[MapDraw.DEMonMap].ResampleByAveraging(true);
+   ResampleByAveraging(true,MapDraw.DEMonMap);
    {$IfDef RecordCreateGeomorphMaps} WriteLineToDebugFile('TMapForm.Averagetonewprojection1Click grids out'); {$EndIf}
 end;
 
@@ -25507,7 +25493,7 @@ var
    NewDEM : integer;
 begin
     NewDEM := MakeTempGrid(true,true);
-    DEMGlb[NewDEM].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[NewDEM].FullDEMGridLimits,MapDraw.DEMonMap,hfOnlyHole);
+    DEMGlb[NewDEM].FillHolesSelectedBoxFromReferenceDEM(MapDraw.DEMonMap,hfOnlyHole);
     DEMGlb[NewDEM].SelectionMap.RespondToChangedDEM;
     DEMGlb[NewDEM].AreaName := DEMGlb[MapDraw.DEMonMap].AreaName + '_reinterpolated';
     DEMGlb[NewDEM].SelectionMap.SetUpNewDEMMapWindow(NewDEM,MapDraw.MapType,'',true,true,MapDraw.UsePercentiles);

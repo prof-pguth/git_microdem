@@ -1488,7 +1488,13 @@ end;
            StartupInfo : TStartupInfo;
            ProcessInfo : TProcessInformation;
          begin
-            {$IfDef RecordShellExecute} if Log and (not HeavyDutyProcessing) and (not DEMMergeInProgress) then WriteLineToDebugFile('WinExecAndWait32 in, cmd=' + FileName ); {$EndIf}
+            {$IfDef RecordShellExecute}
+               if HeavyDutyProcessing or DEMMergeInProgress then begin
+               end
+               else if Log then begin
+                  WriteLineToDebugFile('WinExecAndWait32 in, cmd=' + FileName );
+               end;
+            {$EndIf}
             if Wait then ShowHourglassCursor;
             StrPCopy(zAppName,FileName);
             GetDir(0,WorkDir);

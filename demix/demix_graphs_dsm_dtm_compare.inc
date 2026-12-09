@@ -912,7 +912,6 @@ procedure MakeSingleAreaDSMDTMcomparison(HRDEM : boolean; ESA_LC10 : integer; DS
 //shortens for legends, and avoids duplicates with CopDEM when spacing changes
 var
    db,DTM,DSM,DTMthin,DSMthin : integer;
-   //MultSeries : tStringList;
    CompareName,TStr,CountryStr,TileAverages : shortstring;
    Lat,Long,Lat2,Long2 : float64;
    slope1fName,slope2fName : PathStr;
@@ -964,7 +963,7 @@ var
                         Fixed : int64;
                      begin
                          if (LandCoverCode <> 0) then begin
-                            DEMGLb[ESA_LC10].MarkOutsideRangeMissing(LandCoverCode-0.01,LandCoverCode+0.01,Fixed,false);
+                            DEMGLb[ESA_LC10].MarkOutsideRangeMissing(LandCoverCode,LandCoverCode,Fixed,false);
                             MaskGridFromSecondGrid(Grid1,ESA_LC10, msSecondMissing);
                             MaskGridFromSecondGrid(Grid2,ESA_LC10, msSecondMissing);
                          end;

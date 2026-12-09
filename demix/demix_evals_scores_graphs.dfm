@@ -485,7 +485,7 @@ object eval_scores_graph_form: Teval_scores_graph_form
     end
     object BitBtn1: TBitBtn
       Left = 16
-      Top = 133
+      Top = 125
       Width = 129
       Height = 25
       Caption = 'Pie Graphs by bins'

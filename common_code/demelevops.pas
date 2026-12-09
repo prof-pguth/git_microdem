@@ -73,7 +73,6 @@ type
   end;
 
 
-
 procedure ChangeElevationMap(var Int,Hue,Sat : SmallInt; aMapOwner : tMapForm);
 
 
@@ -143,7 +142,6 @@ begin
    ElevOptionsForm.Show;
    {$IfDef RecordElevColorMapChanges} WriteLineToDebugFile('ChangeElevationMap out'); {$EndIf}
 end;
-
 
 
 procedure TElevOptionsForm.DrawPreview;

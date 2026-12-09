@@ -18,13 +18,13 @@
       //{$Define RecordSOESTtides}
       //{$Define RecordHandlingProblems}
       //{$Define RecordReformat}
-      {$Define RecordHTMLcheck}
+      //{$Define RecordHTMLcheck}
       //{$Define RecordImportProblems}
       //{$Define RecordSatProblems}
       //{$Define RecordMergeProblems}
       //{$Define RecordClosingProblems}
       //{$Define RecordShapeFileContents}
-      {$Define RecordGAZProblems}
+      //{$Define RecordGAZProblems}
       //{$Define RecordGDAL}
    {$EndIf}
 {$EndIf}

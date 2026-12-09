@@ -15,13 +15,14 @@ begin
    DrawLatLine(Canvas,Lat,LeftY,RightY);
 end;
 
+(*
 procedure tMapDraw.DrawLongLine(Canvas : tCanvas; Long : float64);
 var
    TopX,BottomX : integer;
 begin
    DrawLongLine(Canvas,Long,TopX,BottomX);
 end;
-
+*)
 
 procedure tMapDraw.DrawLatLine(Canvas : tCanvas; Lat : float64; var LeftY,RightY : integer);
 var
@@ -175,6 +176,8 @@ var
          OutMethod :tLatLongMethod;
          GridLimits : sfBoundBox;
 
+         //{$Define RecordGraticule}
+
 
                 procedure AddPoint(Lat,Long : float64; LabelLat : boolean);
                 var
@@ -271,12 +274,16 @@ var
             LoadMyFontIntoWindowsFont(MDDef.InsideGridFont,GridOverlay.Canvas.Font);
 
             {$IfDef RecordDrawGridLines} writeLineToDebugFile('DrawGraticule lat limits, ' + RealToString(GridLimits.ymin,-11,-4) + ' to ' + RealToString(GridLimits.ymax,-11,-4)); {$EndIf}
+            {$IfDef RecordGraticule}
+               WriteLineToDebugFile('Grid interval: Deg=' + RealToString(LatTickInt,-8,-4) + '  min=' + RealToString(LatTickInt*60,-8,-4) + '  sec=' + RealToString(LatTickInt*3660,-8,-4) );
+            {$EndIf}
             Lat2 := GridLimits.ymin;
             while (Lat2 <= GridLimits.ymax + LatTickInt) do begin
                 if (Lat2 < 89.000001) and (Lat2 > -89.00001) then begin
                    DrawLatLine(GridOverlay.Canvas,Lat2,LeftY,RightY);
                    if MDDef.GridLabelsInsideMap and LabelsHere then begin
                       TStr := LatToString(Lat2,OutMethod);
+                      {$IfDef RecordGraticule} WriteLineToDebugFile('y=' + IntToStr(LeftY) + '  ' + TStr + '  Lat=' + RealToString(Lat2,-9,4));  {$EndIf}
                       if (LeftY > -99) then begin
                         GridOverlay.Canvas.TextOut(5,LeftY-GridOverlay.Canvas.TextHeight(TStr) div 2,TStr);  //left side
                       end;
@@ -308,6 +315,7 @@ var
 
                    if MDDef.GridLabelsInsideMap and LabelsHere then begin
                       TStr := LongToString(Long2,OutMethod);
+                      {$IfDef RecordGraticule} WriteLineToDebugFile('x=' + IntToStr(BottomX) + ' ' + TStr + '  Long=' + RealToString(Long2,-9,4));  {$EndIf}
                       if (TopX > -299) then begin
                          GridOverlay.Canvas.TextOut(TopX-GridOverlay.Canvas.TextWidth(TStr) div 2,5,TStr);
                       end;
@@ -334,9 +342,7 @@ var
             {$IfDef GridGraticuleShapeFile}
                ShapeFileCreator.CloseShapeFiles(Table);
                {$IfDef RecordDrawGridLines} WriteLineToDebugFile('shapefile closed'); {$EndIf}
-               {$IfDef VCL}
-                  GridOverlay.Canvas.Pen.Width := Width;
-               {$EndIf}
+               GridOverlay.Canvas.Pen.Width := Width;
                QuickShapeFileDisplay(GridOverlay,GraticuleFName,false,ConvertPlatformColorToTColor(Color));
                if MDdef.KMLLabelGraticule then Table2.Destroy;
             {$EndIf}

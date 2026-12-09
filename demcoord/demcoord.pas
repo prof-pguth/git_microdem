@@ -31,16 +31,19 @@ unit DEMCoord;
    {$IFDEF DEBUG}
       //{$Define RecordDEMClose}
       //{$Define TrackVerticalDatum}
-      {$Define TrackWKTstring}
+      //{$Define TrackWKTstring}
       //{$Define RecordBoundingBox}
       //{$Define RecordReadDEM}
       //{$Define RecordDEMIXResample}
+      //{$Define Track_subset}
       //{$Define RecordAverageGridTrue}
       //{$Define RecordMapProj}
       //{$Define SaveNetDrawingSteps}
       //{$Define ShowDEMSSOCalc}
+      //{$Define SavePartDEM}
       //{$Define ShowFullDEMSSOCalc}
       //{$Define RecordMaskFromSecondGrid}
+      //{$Define RecordDEMIXResampleFull}
       //{$Define RecordLSQ}
       //{$Define RecordGridIdenticalProblems}
       //{$Define TrackDEMboundingBox}
@@ -59,7 +62,7 @@ unit DEMCoord;
       //{$Define RecordHalfPixelShift}
       //{$Define RecordDEMEdits}
       //{$Define RecordClone}
-      {$Define RecordGeotiff}
+      //{$Define RecordGeotiff}
       //{$Define ShortDEMLoad}
       //{$Define RecordSaveAverageResampleDEMformat}
       //{$Define RecordDEMCreation}
@@ -84,7 +87,7 @@ unit DEMCoord;
       //{$Define RecordCreateNewDEM}
       //{$Define RecordMapDraw}
       //{$Define RecordProjectionParameters}
-      {$Define GeotiffSave}
+      //{$Define GeotiffSave}
       //{$Define TimeLoadDEM}
       //{$Define RecordDefineDatum}
       //{$Define RecordDEMEdits}
@@ -235,7 +238,7 @@ type
          Zpercens         : ^tFloatArray1000;
          Normals          : tNormals;
          DEMBoundBoxGeo,
-         DEMBoundBoxProjected,
+         DEMBoundBoxProj,
          DEMBoundBoxDataGrid,
          DEMBoundBoxUTM : sfBoundBox;
          LatSizeMap,               {size of area in latitude, in degrees}
@@ -253,7 +256,7 @@ type
          AverageYSpace      : float64;   {average spacing in meters in y direction}
          DiagSpaceByDEMrow,
          XSpaceByDEMrow     : ^tShortFloatCol;
-         ThisDEMMissingValue : LongWord;
+         //DEMmissingValue : int64;
          ElevationMultiple   : float64;
          DEMAlreadyDefined,
          DEMMemoryAlreadyAllocated,
@@ -285,7 +288,7 @@ type
          function LandCoverGrid : boolean;
          function ElevationDEM : boolean;   inline;
          function ReadDEMNow(var tFile : PathStr; transformtoNewDatum : boolean) : boolean;
-         function ReloadDEM(transformtoNewDatum : boolean) : boolean;
+         function ReloadDEM(transformtoNewDatum : boolean = false) : boolean;
          procedure SetNewDEM(var NewDEM : integer);
          procedure NilAllDEMPointers;
 
@@ -302,13 +305,16 @@ type
              function HorizontalDEMSpacingInMeters : ShortString;
              function DEM_size_km : shortstring;
              function GridDefinition : ShortString;
-             function DEMSizeStringMB : shortstring;
+             function DEMSizeMB : shortstring;
              function ColsRowsString : ShortString;
              function ZRange : ShortString;
              function GridCornerModel : shortstring;
              function GridCornerModelAndPixelIsString : shortstring;
              function GridPrecisionString : ShortString;
              function DEMmodel : shortstring;
+             function DEM_bb_proj : shortstring;
+             function DEM_bb_geo : shortstring;
+
 
          //strings describing aspects of a single poiont
              function PixelSize(Col,Row : integer) : shortstring;
@@ -357,12 +363,14 @@ type
 
          procedure UTMtoLatLongDegree(XUTM,YUTM : float64; var Lat,Long : float64);
          procedure UTMToDEMGrid(XUTM,YUTM : float64;  var XGrid,YGrid : float64; var InBounds : boolean);
+         procedure UTMToDEMGridInteger(XUTM,YUTM : float64; var XGrid,YGrid : integer);
          procedure DEMGridtoUTM(XGrid,YGrid : float32; var XUTM,YUTM : float64);
          procedure DEMGridToLatLongDegree(XGrid,YGrid : float64; var Lat,Long : float64);
+         procedure ProjToDEMGridInteger(Xproj,Yproj : float64; var XGrid,YGrid : integer);
+
 
          procedure LatLongDegreetoUTM(Lat,Long : float64; var XUTM,YUTM : float64);
          function LatLongDegreeToDEMGrid(Lat,Long : float64; var XGrid,YGrid : float64) : boolean; {$IfDef NoCoordInline} {$Else} inline; {$EndIf}
-
          function LatLongDegreeToDEMGridInteger(Lat,Long : float64; var XGrid,YGrid : int32) : boolean; {$IfDef NoCoordInline} {$Else} inline; {$EndIf}
 
          procedure ClipDEMGrid(var x,y : float64);
@@ -507,7 +515,7 @@ type
          procedure ResetPrimaryDatumZone(NewLong : float64);
 
          function ReinterpolateUTMDEM(FloatSpacingMeters : float64; UTMzone : int16 = -99; fName : PathStr = '') : integer;
-         function ResampleByAveraging(OpenMap : boolean; SaveName : PathStr = ''; DEMalreadyCreated : integer = 0) : integer;
+         //function ResampleByAveraging(OpenMap : boolean; SaveName : PathStr = ''; DEMalreadyCreated : integer = 0) : integer;
 
     //write/save DEM
          procedure AskAndWriteNewFormatDEM(var FileName : PathStr; WhatFor : shortstring = '');
@@ -584,8 +592,8 @@ type
          function MaxHorizonAngle(Lat,Long,LeftAzimuthTrue,RightAzimuthTrue,AzIncrement,DistanceToGoOut,ObsUp : float64; StraightAlgorithm : DemDefs.tStraightAlgorithm) : float64;
 
          procedure InterpolateAcrossHoles(ShowResults : boolean);
-         procedure SpecialInterpolateAcrossHoles;
-         procedure FillHolesSelectedBoxFromReferenceDEM(GridLimits : tGridLimits; RefDEM : integer; HoleFill : tHoleFill);
+         //procedure SpecialInterpolateAcrossHoles;
+         procedure FillHolesSelectedBoxFromReferenceDEM(RefDEM : integer; HoleFill : tHoleFill);
 
          procedure MissingDataToConstantVelue(SeaLevel : float64 = 0);
          procedure MarkElevationRangeAsConstant(var NumPts : integer; CheckMaxMin : boolean = true);
@@ -634,7 +642,7 @@ type
             procedure ElevationMomentsWithArray(GridLimits: tGridLimits; var MomentVar : tMomentVar; var zvs : bfarray32; MomentStop : tMomentStop = msAll);
 
             procedure GetSlopesInLongArray(GridLimits: tGridLimits; var NPts : int64; var Values : bfarray32; IncludeSeaLevel : boolean = true);
-            procedure SlopeMoments(GridLimits: tGridLimits; var SlopeMoment : tMomentVar; MomentStop : tMomentStop = msAll);
+            function SlopeMoments(GridLimits: tGridLimits; MomentStop : tMomentStop = msAll) : tMomentVar;
             procedure SlopeMomentsWithArray(GridLimits: tGridLimits; var SlopeMoment : tMomentVar; var zvs : bfarray32; MomentStop : tMomentStop = msAll);
             procedure GetSlopeMeanStd(GridLimits: tGridLimits; var Mean,Std : float32);
 
@@ -824,7 +832,7 @@ var
    SkipSphericalCheck,
    SubsequentDEM,
    FoundFootContours : boolean;
-   DEMJustSubset : PathStr;
+   //DEMJustSubset : PathStr;
    GlobalDEMforGetElevCol : integer;
    SSOFailPts,SSOFailFlat,SSOfailOrg : int64;
    {$IfDef  ExGraphs}
@@ -878,12 +886,6 @@ uses
       Petmar_geology,
    {$EndIf}
 
-   {$IfDef ExFMX3D}
-   {$Else}
-      //fPointCloud,
-   {$EndIf}
-
-
    DEM_Manager,
    map_overlays,
    DEMDef_routines,
@@ -901,7 +903,6 @@ uses
 {$I demcoord_read_dem.inc}
 {$I demcoord_write_dem.inc}
 {$I demcoord_elev_manip.inc}
-{$I demcoord_vert_datum.inc}
 {$I demcoord_aspect_stats.inc}
 {$I demcoord_sso.inc}
 {$I demcoord_reports.inc}
@@ -961,6 +962,17 @@ uses
       WriteLineToDebugFile(Where + ' ' + AreaName + '  geo box  ' +  sfBoundBoxToString(DEMBoundBoxGeo) + ' proj box  ' +  sfBoundBoxToString(DEMBoundBoxProjected));
    end;
 {$EndIf}
+
+
+function tDEMDataSet.DEM_bb_proj : shortstring;
+begin
+   Result := ' ' + sfBoundBoxToString(DEMBoundBoxProj);
+end;
+
+function tDEMDataSet.DEM_bb_geo : shortstring;
+begin
+   Result := ' ' + sfBoundBoxToString(DEMboundBoxGeo);
+end;
 
 function tDEMDataSet.DEM_size_km : shortstring;
 begin
@@ -1513,7 +1525,7 @@ begin
       VincentyCalculateDistanceBearing(Lat3,Long3,Lat4,Long4,xDist,Bearing);
       xdistance := 0.5 * xDist;
    end;
-   //./{$IfDef RecordAverageGridTrue} WriteLineToDebugFile('tDEMDataSet.PixelSpacingAndRotation AverageGridTrue=' + RealToString(GridTrueAngle,-8,-2)); {$EndIf}
+   //{$IfDef RecordAverageGridTrue} WriteLineToDebugFile('tDEMDataSet.PixelSpacingAndRotation AverageGridTrue=' + RealToString(GridTrueAngle,-8,-2)); {$EndIf}
 end;
 
 
@@ -1572,7 +1584,9 @@ begin
    end;
    HeadRecs.VerticalCSTypeGeoKey := 0;
    HeadRecs.RasterPixelIsGeoKey1025 := PixelIsPoint;
+   HeadRecs.MissingValue := -1234;
    HeadRecs.wktString := '';
+   {$IfDef TrackMissingData} WriteLineToDebugFile('ZeroDEMHeader out, missing data=' + IntToStr(HeadRecs.MissingValue)); {$EndIf}
 end;
 
 
@@ -1624,7 +1638,7 @@ begin
 end;
 
 
-function tDEMDataSet.ReloadDEM(TransformtoNewDatum : boolean) : boolean;
+function tDEMDataSet.ReloadDEM(TransformtoNewDatum : boolean = false) : boolean;
 begin
    FreeDEMpointers(false);
    Result := ReadDEMNow(DEMFileName,TransformtoNewDatum);
@@ -1647,8 +1661,6 @@ begin
    Result.XGridHigh := round(xgh);
    Result.YGridHigh := round(ygh);
 end;
-
-
 
 
 procedure tDEMDataSet.LocationOfMaximumZAroundPoint(var Lat,Long : float64; var MaxZ : float32; BoxSize : integer);
@@ -1724,7 +1736,7 @@ begin
    Result := 'DEM size: ' + IntToStr(DEMheader.NumCol) + 'x' + IntToStr(DEMheader.NumRow);
 end;
 
-function tDEMDataSet.DEMSizeStringMB : shortstring;
+function tDEMDataSet.DEMSizeMB : shortstring;
 var
    BytesPer : int64;
 begin
@@ -1734,7 +1746,7 @@ begin
       ByteDEM          : BytesPer := 1;
    end;
    BytesPer := DEMheader.NumCol * DEMheader.NumRow * BytesPer;
-   Result := SmartMemorySizeBytes(BytesPer);
+   Result := ' ' + SmartMemorySizeBytes(BytesPer);
 end;
 
 
@@ -1825,7 +1837,7 @@ begin
    {$Else}
       SelectionMap := Nil;
    {$EndIf}
-
+   {$IfDef TrackMissingData} WriteLineToDebugFile('tDEMDataSet.Create out, missing data=' + IntToStr(DEMheader.MissingValue)); {$EndIf}
    {$If Defined(RecordReadDEM)} if not DEMMergeInProgress then WriteLineToDebugFile('Created DEM OK '+ IntToStr(WhichDEM)); {$EndIf}
    {$If Defined(RecordDEMCreation)} WriteLineToDebugFile('Created DEM OK '+ IntToStr(WhichDEM)); {$EndIf}
 end;
@@ -2003,7 +2015,7 @@ begin
    NumPixels := 0;
    NumEdges := 0;
    NumAll := 0;
-   MarkOutsideRangeMissing(CodeChecking - 0.0001, CodeChecking  + 0.001,Fixed,false);
+   MarkOutsideRangeMissing(CodeChecking,CodeChecking,Fixed,false);
    {$IfDef RecordFragmentation} WritelineToDebugFile('Removed, '  + IntToStr(Fixed)); {$EndIf}
    for x := 0 to pred(DEMheader.NumCol) do begin
       for y := 0 to pred(DEMHeader.NumRow) do begin
@@ -2264,10 +2276,10 @@ function tDEMDataSet.GetElevFromLatLongDegree(Lat,Long : float64; var z : float3
 var
    xg,yg : float64;
 begin
-   z := ThisDEMMissingValue;
+   z := DEMheader.MissingValue;
    LatLongDegreeToDEMGrid(Lat,Long,xg,yg);
    Result := GetElevMeters(xg,yg,z);
-   //else z := ThisDEMMissingValue;
+   //else z := DEMheader.MissingValue;
 end;
 
 function tDEMDataSet.GetElevFromUTM(x,y : float64; var z : float32) : boolean;
@@ -2494,7 +2506,7 @@ begin
          end;
       end {for y};
    end {for x};
-   if (NPts > 1) then AvgElev := zsum / NPts;
+   if (NPts > 0) then AvgElev := zsum / NPts;
    {$IfDef RecordMinMax} WriteLineToDebugFile('tDEMDataSet.BoxAreaExtremeElevations: ' + RealToString(TheMinElev,-12,-2) + ' to ' + RealToString(TheMaxElev,-12,-2)); {$EndIf}
 end {proc AreaExtremeElevations};
 
@@ -2664,13 +2676,13 @@ var
          end;
          SetCentroidSWCorner;
 
-         DEMBoundBoxProjected.xmin := CentroidSWCornerX;
-         DEMBoundBoxProjected.ymin := CentroidSWCornerY;
-         DEMBoundBoxProjected.xmax := CentroidSWCornerX + pred(DEMHeader.Numcol) * DEMHeader.DEMxSpacing;
-         DEMBoundBoxProjected.ymax := CentroidSWCornerY + pred(DEMHeader.NumRow) * DEMHeader.DEMySpacing;
+         DEMBoundBoxProj.xmin := CentroidSWCornerX;
+         DEMBoundBoxProj.ymin := CentroidSWCornerY;
+         DEMBoundBoxProj.xmax := CentroidSWCornerX + pred(DEMHeader.Numcol) * DEMHeader.DEMxSpacing;
+         DEMBoundBoxProj.ymax := CentroidSWCornerY + pred(DEMHeader.NumRow) * DEMHeader.DEMySpacing;
 
         if (DEMheader.DEMUsed = ArcSecDEM) then begin
-           DEMBoundBoxGeo := DEMBoundBoxProjected;
+           DEMBoundBoxGeo := DEMBoundBoxProj;
          end
          else begin
             DEMGridToLatLongDegree(0,0,y[1],x[1]);
@@ -2684,8 +2696,8 @@ var
          end;
         {$IfDef RecordBoundingBox} WriteLineToDebugFile('initialize datum, geo box=' + sfBoundBoxToString(DEMBoundBoxGeo,4) + ' Long0=' + RealToString(DEMMapProj.Long0/DegToRad,-8,-2)); {$EndIf}
 
-        if (DEMheader.DEMUsed = UTMBasedDEM) then begin
-           DEMBoundBoxUTM := DEMBoundBoxProjected;
+        if false and (DEMheader.DEMUsed = UTMBasedDEM) then begin
+           DEMBoundBoxUTM := DEMBoundBoxProj;
          end
          else begin
             DEMGridToUTM(0,0,x[1],y[1]);
@@ -2865,8 +2877,6 @@ end;
 
 function tDEMDataSet.FilledOutlineGridBox(var GridLimits : tGridLimits) : boolean;
 var
-   //x,y : integer;
-   //aMissingValue : boolean;
    xs,ys : array[1..4] of integer;
 begin
    GridLimits := FullDEMGridLimits;
@@ -2897,42 +2907,6 @@ begin
       HeapSort(4,ys);
       GridLimits.YGridLow := ys[1];
       GridLimits.YGridHigh := ys[4];
-
-(*
-      {$IfDef RecordDEMEdits} WriteLineToDebugFile('after triangles ' + GridLimitsToString(GridLimits) + '  Missing=' + RealToString(ComputeMissingDataPercentage(GridLimits),-8,-2) ); {$EndIf}
-
-      repeat
-         aMissingValue := false;
-         x := GridLimits.XGridHigh;
-         for y := GridLimits.YGridLow to GridLimits.YGridHigh do if MissingDataInGrid(x,y) then aMissingValue := true;
-         if aMissingValue then dec(GridLimits.XGridHigh);
-      until (not aMissingValue) or (GridLimits.XGridHigh = GridLimits.XGridLow);
-      {$IfDef RecordDEMEdits} WriteLineToDebugFile('after x down: ' + GridLimitsToString(GridLimits)); {$EndIf}
-
-      repeat
-         aMissingValue := false;
-         x := GridLimits.XGridLow;
-         for y := GridLimits.YGridLow to GridLimits.YGridHigh do if MissingDataInGrid(x,y) then aMissingValue := true;
-         if aMissingValue then inc(GridLimits.XGridLow);
-      until (not aMissingValue) or (GridLimits.XGridHigh = GridLimits.XGridLow);
-      {$IfDef RecordDEMEdits} WriteLineToDebugFile('after x upx: ' + GridLimitsToString(GridLimits)); {$EndIf}
-
-      repeat
-         aMissingValue := false;
-         y := GridLimits.YGridHigh;
-         for x := GridLimits.XGridLow to GridLimits.XGridHigh do if MissingDataInGrid(x,y) then aMissingValue := true;
-         if aMissingValue then dec(GridLimits.YGridHigh);
-      until (not aMissingValue) or (GridLimits.YGridHigh = GridLimits.YGridLow);
-      {$IfDef RecordDEMEdits} WriteLineToDebugFile('after y down: ' + GridLimitsToString(GridLimits)); {$EndIf}
-
-      repeat
-         aMissingValue := false;
-         y := GridLimits.YGridLow;
-         for x := GridLimits.XGridLow to GridLimits.XGridHigh do if MissingDataInGrid(x,y) then aMissingValue := true;
-         if aMissingValue then inc(GridLimits.YGridLow);
-      until (not aMissingValue) or (GridLimits.YGridHigh = GridLimits.YGridLow);
-      {$IfDef RecordDEMEdits} WriteLineToDebugFile('after y up: ' + GridLimitsToString(GridLimits)); {$EndIf}
-*)
       Result := (GridLimits.XGridHigh > GridLimits.XGridLow) and (GridLimits.YGridHigh > GridLimits.YGridLow);
    end;
 end;
@@ -2979,34 +2953,36 @@ var
    z   : float32;
    x,y : integer;
 begin
-    {$IfDef Track_ProjUTMzone} DEMMapProj.LogMapProjUTMzone('Input DEM RectangleSubsetDEMinMemory'); {$EndIf}
+    {$If Defined(Track_subset)} WriteLineToDebugFile('Input DEM RectangleSubsetDEMinMemory, grid ' + GridLimitsToString(GridLimits)); {$EndIf}
     ClipDEMGridInteger(GridLimits.XGridLow,GridLimits.YGridLow);
     ClipDEMGridInteger(GridLimits.XGridHigh,GridLimits.YGridHigh);
     if FilledGridBox(GridLimits) then begin
        Result := tDEMDataSet.Create(99);
+       Result.DEMheader.MissingValue := DEMheader.MissingValue;
        Result.DEMheader := DEMheader;
        Result.DEMheader.NumCol := succ(GridLimits.XGridHigh-GridLimits.XGridLow);
        Result.DEMheader.NumRow := succ(GridLimits.YGridHigh-GridLimits.YGridLow);
-       if not Result.AllocateDEMMemory(InitDEMnone) then exit;
-       {$IfDef RecordWriteDEM} WriteLineToDebugFile('tDEMDataSet.RectangleSubsetDEM after trim'); {$EndIf}
-       if ShowSatProgress and (GridLimits.XGridHigh - GridLimits.XGridLow > 4000) then StartProgress('Subset');
+       Result.DEMheader.SWCornerX := DEMheader.SWCornerX + GridLimits.XGridLow * DEMheader.DEMxSpacing;
+       Result.DEMheader.SWCornerY := DEMheader.SWCornerY + GridLimits.YGridLow * DEMheader.DEMySpacing;
+       if not Result.AllocateDEMMemory(InitDEMmissing) then exit;
+       Result.DefineDEMvariables(false);
        for x := GridLimits.XGridLow to GridLimits.XGridHigh do begin
-          {$IfDef RecordFullWriteDEM} WriteLineToDebugFile('x=' + IntToStr(x)); {$EndIf}
-          if ShowSatProgress and (GridLimits.XGridHigh - GridLimits.XGridLow > 4000) and (x mod 25 = 0) then
-             UpDateProgressBar( (x-GridLimits.XGridLow) / (GridLimits.XGridHigh-GridLimits.XGridLow) );
           for y := GridLimits.YGridLow to GridLimits.YGridHigh do begin
-             {$IfDef RecordFullWriteDEM} WriteLineToDebugFile('y=' + IntToStr(y)); {$EndIf}
-             if GetElevMeters(x,y,z) then Result.SetGridElevation(x-GridLimits.XGridLow,y-GridLimits.YGridLow,z);
+             if GetElevMeters(x,y,z) then begin
+                Result.SetGridElevation(x-GridLimits.XGridLow,y-GridLimits.YGridLow,z);
+             end;
           end;
        end;
-       Result.DefineDEMvariables(false);
-       if ShowSatProgress and (GridLimits.XGridHigh - GridLimits.XGridLow > 4000) then EndProgress;
        CentroidSWCornerX := CentroidSWCornerX + GridLimits.XGridLow * DEMheader.DEMxSpacing;
        CentroidSWCornerY := CentroidSWCornerY + GridLimits.YGridLow * DEMheader.DEMySpacing;
        {$IfDef Track_BaseMap_WKT} Result.DEMMapProj.LogMapWKT('RectangleSubsetDEMinMemory' ); {$EndIf}
        {$IfDef Track_ProjUTMzone} Result.DEMMapProj.LogMapProjUTMzone('RectangleSubsetDEMinMemory'); {$EndIf}
     end
-    else Result := Nil;
+    else begin
+       {$If Defined(Track_subset)} WriteLineToDebugFile('Input DEM RectangleSubsetDEMinMemory, clipped grid ' + GridLimitsToString(GridLimits)); {$EndIf}
+
+       Result := Nil;
+    end;
 end;
 
 
@@ -3026,25 +3002,28 @@ var
    Ext : ExtStr;
 begin
    {$IfDef RecordWriteDEM} WriteLineToDebugFile('tDEMDataSet.RectangleSubsetDEM requested ' + GridLimitsString(GridLimits)); {$EndIf}
+   {$IfDef TrackMissingData} WriteLineToDebugFile('SaveRectangleSubsetDEM in, missing data=' + IntToStr(DEMheader.MissingValue)); {$EndIf}
     Result := '';
     if (FileName = '') then begin
        if not(GetFileNameDefaultExt('Rectangular subset','Geotiff|*.tif',FileName)) then exit;
     end;
     NewDEM := RectangleSubsetDEMinMemory(GridLimits);
+    {$IfDef TrackMissingData} WriteLineToDebugFile('SaveRectangleSubsetDEM NewDEM, missing data=' + IntToStr(NewDEM.DEMheader.MissingValue)); {$EndIf}
     {$IfDef Track_BaseMap_WKT} NewDEM.DEMMapProj.LogMapWKT('SaveRectangleSubsetDEM ' + FileName); {$EndIf}
-    if (NewDEM <> Nil) then begin
+    if (NewDEM = Nil) then begin
+    end
+    else begin
       Result := FileName;
       Ext := UpperCase(ExtractFileExt(FileName));
       if ExtEquals(Ext, '.TIF') then begin
          NewDEM.SaveAsGeotiff(FileName);
       end
       else NewDEM.WriteNewFormatDEM(FileName);
-
-      DEMJustSubset := FileName;
       NewDEM.Destroy;
     end;
+   {$IfDef TrackMissingData} WriteLineToDebugFile('SaveRectangleSubsetDEM out, missing data=' + IntToStr(DEMheader.MissingValue)); {$EndIf}
    {$IfDef RecordWriteDEM} WriteLineToDebugFile('tDEMDataSet.RectangleSubsetDEM out'); {$EndIf}
-end {proc Subset};
+end {proc SaveRectangleSubsetDEM};
 
 
 procedure tDEMDataSet.SetEntireGridMissing;
@@ -3054,7 +3033,7 @@ begin
    {$IfDef RecordDEMMemoryAllocations} WriteLineToDebugFile('tDEMDataSet.SetEntireGridMissing, precision=' + IntToStr(DEMheader.DEMPrecision)); {$EndIf}
    for Col := 0 to pred(DEMheader.NumCol) do begin
       for Row := 0 to pred(DEMheader.NumRow) do begin
-         SetGridElevation(Col,Row,ThisDEMMissingValue);
+         SetGridElevation(Col,Row,DEMheader.MissingValue);
       end;
    end;
 end;
@@ -3073,7 +3052,6 @@ begin
       else if (DEMheader.DEMPrecision = ByteDEM) then BytesPerElevation := 1
       else MessageToContinue('tDEMDataSet.BytesPerElevation unhandled case');
 
-      if (InitDEM = InitDEMMissing) then InitVal := ThisDEMMissingValue;
       BytesPerColumn := BytesPerElevation * DEMheader.NumRow;
 
       if DEMMemoryAlreadyAllocated then begin
@@ -3082,28 +3060,41 @@ begin
       else begin
          DEMMemoryAlreadyAllocated := true;
          {$If Defined(RecordCreateNewDEM) or Defined(RecordDEMMemoryAllocations)} WriteLineToDebugFile('tDEMDataSet.AllocateDEMMemory, ' + GridPrecisionString); {$EndIf}
+         if (DEMheader.MissingValue = -1234) then begin
+             if (DEMheader.DEMPrecision = FloatingPointDEM) then begin
+               DEMheader.MissingValue := MaxSmallInt;
+            end
+            else if (DEMheader.DEMPrecision = LongWordDEM) then begin
+               DEMheader.MissingValue := MaxWord;
+            end
+            else if (DEMheader.DEMPrecision = WordDEM) then begin
+               DEMheader.MissingValue := MaxWord;
+            end
+            else if (DEMheader.DEMPrecision = ByteDEM) then begin
+               DEMheader.MissingValue := 255;
+            end
+            else begin
+               DEMheader.MissingValue := MaxSmallInt;
+            end;
+           {$IfDef TrackMissingData} WriteLineToDebugFile('tDEMDataSet.AllocateDEMMemory reset -1234, missing data=' + IntToStr(DEMheader.MissingValue)); {$EndIf}
+         end;
          if (DEMheader.DEMPrecision = FloatingPointDEM) then begin
             New(ShortFloatElevations);
-            ThisDEMMissingValue := MaxSmallInt;
          end
          else if (DEMheader.DEMPrecision = LongWordDEM) then begin
             New(LongWordElevations);
-            ThisDEMMissingValue := MaxLongWord;
          end
          else if (DEMheader.DEMPrecision = WordDEM) then begin
             New(WordElevations);
-            ThisDEMMissingValue := MaxWord;
          end
          else if (DEMheader.DEMPrecision = ByteDEM) then begin
-             New(ByteElevations);
-            ThisDEMMissingValue := 255;
+            New(ByteElevations);
          end
          else begin
             New(SmallIntElevations);
-            ThisDEMMissingValue := MaxSmallInt;
          end;
 
-         if ShowDEMReadingProgress then begin
+          if ShowDEMReadingProgress then begin
             StartProgress('Allocate DEM memory');
             rc := ProgressIncrement(DEMheader.NumCol);
          end;
@@ -3278,8 +3269,8 @@ begin
    end
    else begin
       DEMMapProj.ForwardProjectDegrees(Lat,Long,xproj,yproj);
-      XGrid := (Xproj - DEMBoundBoxProjected.xmin) / DEMheader.DEMxSpacing;
-      YGrid := (Yproj - DEMBoundBoxProjected.ymin) / DEMheader.DEMySpacing;
+      XGrid := (Xproj - DEMBoundBoxProj.xmin) / DEMheader.DEMxSpacing;
+      YGrid := (Yproj - DEMBoundBoxProj.ymin) / DEMheader.DEMySpacing;
    end;
    Result := GridInDataSetFloat(XGrid,YGrid);
 end {proc LatLongToDEMGrid};
@@ -3306,6 +3297,24 @@ function tDEMDataSet.GridInDataSetFloat(XGrid,YGrid : float64) :  boolean;
 begin
   Result := (XGrid >= 0) and (XGrid <= pred(DEMheader.NumCol)) and (YGrid >= 0) and (YGrid <= pred(DEMheader.NumRow));
 end {proc GridInDataSet};
+
+
+procedure tDEMDataSet.ProjToDEMGridInteger(Xproj,Yproj : float64; var XGrid,YGrid : integer);
+begin
+   XGrid := round( (Xproj - CentroidSWCornerX) / DEMheader.DEMxSpacing);
+   YGrid := round( (Yproj - CentroidSWCornerY) / DEMheader.DEMySpacing);
+end;
+
+
+procedure tDEMDataSet.UTMToDEMGridInteger(XUTM,YUTM : float64; var XGrid,YGrid : integer);
+var
+   xg,yg : float64;
+   InBounds : boolean;
+begin
+   UTMToDEMGrid(XUTM,YUTM,XG,YG,InBounds);
+   XGrid := round(xg);
+   YGrid := round(yg);
+end;
 
 
 procedure tDEMDataSet.UTMToDEMGrid(XUTM,YUTM : float64; var XGrid,YGrid : float64; var InBounds : boolean);
@@ -3878,7 +3887,7 @@ begin
    DEMGlb[Result].DEMheader.ElevUnits := DEMheader.ElevUnits;
 
    DEMGlb[Result].AreaName := AreaName + '_utm_reint_' + RealToString(FloatSpacingMeters,-8,-2);
-   DEMGlb[Result].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[Result].FullDEMGridLimits,ThisDEM,hfEverything);
+   DEMGlb[Result].FillHolesSelectedBoxFromReferenceDEM(ThisDEM,hfEverything);
    if (fName <> '') then begin
       DEMGlb[Result].AreaName := ExtractFileNameNoExt(fName);
       DEMGlb[Result].WriteNewFormatDEM(fName);
@@ -4124,7 +4133,7 @@ begin
    if (DEMheader.DataSpacing in [SpaceDegrees]) then begin
       Result := '~' + RealToString(AverageXSpace,-12,2) + 'x' +  RealToString(AverageYSpace,-12,2) + ' m';
    end
-   else Result := RealToString(DEMheader.DEMySpacing,-12,-8) + 'x' + RealToString(DEMheader.DEMxSpacing,-12,-8) + DEMDefs.SpacingUnits[DEMheader.DataSpacing];
+   else Result := RealToString(DEMheader.DEMySpacing,-12,-2) + 'x' + RealToString(DEMheader.DEMxSpacing,-12,-2) + DEMDefs.SpacingUnits[DEMheader.DataSpacing];
 
 end;
 
@@ -4137,7 +4146,7 @@ begin
       Result := Result +  ' (' + HorizontalDEMSpacingInMeters + ')';
    end
    else Result := HorizontalDEMSpacingInMeters;
-   if not short then Result := '  Horiz: ' + Result;
+   if (not short) then Result := '  Horiz: ' + Result;
 end;
 
 function tDEMDataSet.SWcornerString : ShortString;
@@ -4160,9 +4169,9 @@ end;
 
 function tDEMDataSet.KeyParams(short : boolean = false) : ShortString;
 begin
-   Result := ColsRowsString + '  ' + GridPrecisionString + '  ' + zRange + HorizontalDEMSpacing;
+   Result := ColsRowsString + ' ' + GridPrecisionString + ' ' + zRange + HorizontalDEMSpacing;
    if (not Short) then begin
-      Result := Result + ' Datum: ' + DEMheader.h_DatumCode + ' utm=' + IntToStr(DEMheader.UTMZone) + DEMheader.LatHemi;
+      Result := Result + ' ' + DEMheader.h_DatumCode + ' utm=' + IntToStr(DEMheader.UTMZone) + DEMheader.LatHemi;
    end;
 end;
 

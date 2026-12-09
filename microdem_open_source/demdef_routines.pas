@@ -112,8 +112,8 @@ procedure InitializeMICRODEM;
    function EarthCurvAlgName(Alg : tVerticalCurvAlg) : ShortString;
    function DirectionName(Dir : DEMDefs.tCompassDirection) : shortstring;
    function SlopeMethodName(Method : tSlopeCurveCompute; Short : boolean = false) : shortstring;
-   function LSQdetails(Method : tSlopeCurveCompute) : shortstring;
    function ShortSlopeMethodName(Method : tSlopeCurveCompute) : shortstring;
+   function LSQdetails(Method : tSlopeCurveCompute) : shortstring;
    function SpeedString(MetersPerSec : float64) : ShortString;
 
    function PointTypeName(PointType : tPointType) : ShortString;
@@ -3838,7 +3838,7 @@ begin
 
       AParameter('MissData','ASCIIMissingValue',ASCIIMissingValue,-9999);
       AParameter('MissData','DTEDMissingValue',DTEDMissingValue,-32767);
-      AParameter('MissData','GeotiffMissingValue',GeotiffMissingValue,-10000);
+      //AParameter('MissData','GeotiffMissingValue',GeotiffMissingValue,-10000);
       AParameter('MissData','AssumeMinus99Missing',AssumeMinus99Missing,false);
       AParameter('MissData','AssumeMinus999Missing',AssumeMinus999Missing,false);
       AParameter('MissData','AssumeMinus9999Missing',AssumeMinus9999Missing,false);
@@ -4752,12 +4752,6 @@ end;
 procedure SetGeologyOptions(Allow : boolean);
 begin
    {$IfDef VCL}
-      (*  //these must now be deliberately enabled, since they have not been tested in a long time and are not used much
-      MDdef.ShowStratCol := Allow;
-      MDdef.ShowTernary := Allow;
-      MDdef.ShowStereoNet := Allow;
-      MDdef.ShowSieve := Allow;
-      *)
       MDdef.ShowMarineGeology := Allow;
       MDdef.ShowGeomorphometry := Allow;
       MDdef.ShowMarineGeology := Allow;
@@ -4772,7 +4766,6 @@ begin
    {$IfDef VCL}
        MDDef.ShowOceanModels := false;
        MDDef.ShowSidescan := false;
-       //MDDef.ShowOceanographyOptions := false;
        MDDef.ShowSubbottom := false;
   {$EndIf}
 end;
@@ -4848,7 +4841,6 @@ begin
        MDDef.ShowClimateAndLight := true;
        MDDef.ShowOceanModels := true;
        MDDef.ShowSidescan := true;
-       //MDDef.ShowOceanographyOptions := true;
    {$EndIf}
 end;
 
@@ -4901,7 +4893,6 @@ begin
 end;
 
 
-
 function EarthCurvAlgName(Alg : tVerticalCurvAlg) : ShortString;
 begin
    Result := BaseCurvAlgName[Alg];
@@ -4917,6 +4908,29 @@ begin
    Result := 'LSQ_order_' + IntToStr(Method.LSQorder) + '_' + FilterSizeStr(succ(2*Method.WindowRadius));
 end;
 
+
+function ShortSlopeMethodName(Method : tSlopeCurveCompute) : shortstring;
+begin
+   case Method.AlgorithmName of
+      smZevenbergenThorne  : Result := 'ZT';
+      smHorn  : Result := 'Horn';  //'N8S';
+      smEvansYoung  : Result := 'Evans-Young';  //'N8E';
+      smShary : Result := 'Shary';
+      smLSQ  : Result := LSQDetails(Method);
+      {$IfDef IncludeOldSlopeAlgoritms}
+         smSteepestNeighbor   : Result := 'SAN';
+         smONeillAndMark      : Result := 'N3';
+         smGuthHybrid         : Result := 'HYB';
+         smAverageNeighbor    : Result := 'AVN';
+         smMaxDownHillSlope   : Result := 'SDN';
+         smEightNeighborsWeightedByDistance : Result := 'N8R';
+         smFrameFiniteDifference : Result := 'FFD';
+         smSimpleDifference : Result := 'SD';
+      {$EndIf}
+   end {case};
+end;
+
+
 function SlopeMethodName(Method : tSlopeCurveCompute; Short : boolean = false) : shortstring;
 var
    TStr,FiltStr : shortstring;
@@ -4931,45 +4945,7 @@ begin
       {$IfDef SlopeWindowEdgeEffect} if TestEdgeEffect then TStr := TStr + '_hole' else TStr := TStr + '_full';  {$EndIf}
    end;
    FiltStr := '_' + FilterSizeStr(succ(2*Method.WindowRadius));
-   case Method.AlgorithmName of
-      smZevenbergenThorne      : SlopeMethodName := 'Zevenbergen_and_Thorne'  + FiltStr;
-      smHorn  : SlopeMethodName := 'Horn' + FiltStr;
-      smShary  : SlopeMethodName := 'Shary' + FiltStr;
-      smEvansYoung  : SlopeMethodName := 'Evans-Young' + FiltStr;
-      smLSQ  : SlopeMethodName := LSQDetails(Method) + TStr;
-      {$IfDef IncludeOldSlopeAlgoritms}
-         smEightNeighborsWeightedByDistance : SlopeMethodName := '8 neighbors (dist weight)';
-         smONeillAndMark      : SlopeMethodName := '3 neighbors';
-         smFrameFiniteDifference : SlopeMethodName := 'Frame Finite Difference';
-         smSimpleDifference : SlopeMethodName := 'Simple Difference';
-         smSteepestNeighbor   : SlopeMethodName := 'Steepest Neighbor';
-         smGuthHybrid         : SlopeMethodName := 'Hybrid (Steepest + 8 even)';
-         smAverageNeighbor    : SlopeMethodName := 'Average Neighbor';
-         smMaxDownHillSlope   : SlopeMethodName := 'Steepest Downhill';
-      {$EndIf}
-    end {case};
-end;
-
-
-function ShortSlopeMethodName(Method : tSlopeCurveCompute) : shortstring;
-begin
-   case Method.AlgorithmName of
-      smZevenbergenThorne  : Result := 'ZT';
-      smHorn  : Result := 'Horn';  //'N8S';
-      smEvansYoung  : Result := 'Evans-Young';  //'N8E';
-      smShary : Result := 'Shary';
-      smLSQ  : Result := 'LSQ';
-      {$IfDef IncludeOldSlopeAlgoritms}
-         smSteepestNeighbor   : Result := 'SAN';
-         smONeillAndMark      : Result := 'N3';
-         smGuthHybrid         : Result := 'HYB';
-         smAverageNeighbor    : Result := 'AVN';
-         smMaxDownHillSlope   : Result := 'SDN';
-         smEightNeighborsWeightedByDistance : Result := 'N8R';
-         smFrameFiniteDifference : Result := 'FFD';
-         smSimpleDifference : Result := 'SD';
-      {$EndIf}
-   end {case};
+   SlopeMethodName := ShortSlopeMethodName(Method) + FiltStr + ' ' + TStr;
 end;
 
 

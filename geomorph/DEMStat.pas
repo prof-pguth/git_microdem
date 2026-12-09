@@ -31,7 +31,7 @@ unit DEMStat;
       //{$Define RecordCovarianceFail}
       //{$Define RecordMultipleLSP}
       //{$Define RecordSSIMFull}
-      {$Define RecordRightClick}
+      //{$Define RecordRightClick}
       //{$Define RecordDEMIXTimeCriterion}
       //{$Define RecordSSO}
       //{$Define RecordHistogram}
@@ -1178,7 +1178,7 @@ begin
         if (xs = 0) and (ys = 0) then NoLagR := R;
       end;
    end;
-   DEMGlb[MainDEM].SlopeMoments(GridLimits,MomentVar);
+   MomentVar := DEMGlb[MainDEM].SlopeMoments(GridLimits);
    AvgSlope := MomentVar.mean;
    zRange := zmax - zmin;
    Dispose(x);
@@ -1854,7 +1854,7 @@ var
 
                  if MDDef.IncludeSlopeMeasures then begin
                     {$IfDef FullRecordBlockGeostats} WriteLineToDebugFile('ComputeStats start slope'); {$EndIf}
-                     DEMGlb[WantedDEM].SlopeMoments(GridLimits,MomentVar);
+                     MomentVar := DEMGlb[WantedDEM].SlopeMoments(GridLimits);
                      if MomentVar.NPts > 1 then begin
                         Table1.CarefullySetFloat('SLOPE_AVG',MomentVar.mean,0.001);
                         Table1.CarefullySetFloat('SLOPE_STD',MomentVar.std_dev,0.001);

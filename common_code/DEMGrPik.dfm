@@ -6,10 +6,7 @@ inherited PickGrid: TPickGrid
   ClientHeight = 482
   ClientWidth = 391
   Position = poDefaultSizeOnly
-  StyleElements = [seFont, seClient, seBorder]
   OnCreate = FormCreate
-  ExplicitWidth = 407
-  ExplicitHeight = 521
   TextHeight = 15
   inherited Bevel1: TBevel
     Left = 0
@@ -17,8 +14,6 @@ inherited PickGrid: TPickGrid
     Width = 391
     Height = 482
     Align = alClient
-    ExplicitLeft = 0
-    ExplicitTop = 0
     ExplicitWidth = 443
     ExplicitHeight = 513
   end
@@ -29,25 +24,36 @@ inherited PickGrid: TPickGrid
     Height = 15
     Caption = 'Label7'
   end
+  object RedrawSpeedButton12: TSpeedButton [2]
+    Left = 329
+    Top = 449
+    Width = 25
+    Height = 25
+    Hint = 'Force redraw'
+    Glyph.Data = {
+      F6000000424DF600000000000000760000002800000010000000100000000100
+      0400000000008000000000000000000000001000000010000000000000000000
+      80000080000000808000800000008000800080800000C0C0C000808080000000
+      FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF00FFFFFFFFFFFF
+      FFFFFFFFCFFFFFFFFFFFFFFCCFFFFFFFFFFFFCCCCFFFFFFFFFFFFCCCFFFFFFFF
+      FFFFFCCFFFFFFFFFFFFFFCCFFFFFCCCCCCFFFCCFFFCCCCCCCCFFFCCFFFCCCCCC
+      CCFFFCCFFFFFFFCCCCFFFCCCFFFFFFCCCCCFFCCCFFFFFCCCCCCFFFCCCCCCCCCC
+      FCCFFFCCCCCCCCCFFCCFFFFFFFFFFFFFFCCFFFFFFFFFFFFFFFFF}
+    OnClick = RedrawSpeedButton12Click
+  end
   inherited OKBtn: TButton
     Left = 19
     Top = 449
     Width = 44
-    ExplicitLeft = 19
-    ExplicitTop = 449
-    ExplicitWidth = 44
   end
   inherited CancelBtn: TButton
     Left = 69
     Top = 449
     Width = 61
     Visible = False
-    ExplicitLeft = 69
-    ExplicitTop = 449
-    ExplicitWidth = 61
   end
   object RadioGroup1: TRadioGroup
-    Left = 8
+    Left = 12
     Top = 0
     Width = 357
     Height = 41
@@ -237,7 +243,7 @@ inherited PickGrid: TPickGrid
     object Label2: TLabel
       Left = 10
       Top = 39
-      Width = 95
+      Width = 93
       Height = 15
       Caption = 'Max pixel size (m)'
     end
@@ -251,7 +257,7 @@ inherited PickGrid: TPickGrid
     object Label6: TLabel
       Left = 24
       Top = 72
-      Width = 53
+      Width = 54
       Height = 15
       Caption = 'UTM zone'
     end

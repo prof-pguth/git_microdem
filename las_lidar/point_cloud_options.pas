@@ -1077,7 +1077,7 @@ begin
    {$IfDef RecordNewGrids} WriteLineToDebugFile('UTM limits lidar: ' +  sfBoundBoxToString(LasFiles[1].UTMBBox,1) + '  Zone:' + IntToStr(LasFiles[1].UTMZone)); {$EndIf}
    {$IfDef RecordNewGrids} WriteLineToDebugFile('Geo limits lidar: ' +  sfBoundBoxToString(LasFiles[1].GeoBBox,5)); {$EndIf}
 
-   {$IfDef RecordNewGrids} WriteLineToDebugFile('Proj limits DEM: ' +  sfBoundBoxToString(DEMGlb[Result].DEMBoundBoxProjected,1)); {$EndIf}
+   {$IfDef RecordNewGrids} WriteLineToDebugFile('Proj limits DEM: ' +  sfBoundBoxToString(DEMGlb[Result].DEMBoundBoxProj,1)); {$EndIf}
    {$IfDef RecordNewGrids} WriteLineToDebugFile('Geo limits DEM: ' +  sfBoundBoxToString(DEMGlb[Result].DEMBoundBoxGeo,5)); {$EndIf}
 
    //NoFilter := NoFilterWanted;

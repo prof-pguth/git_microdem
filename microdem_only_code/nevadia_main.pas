@@ -21,9 +21,11 @@
       //{$Define RecordCommandLine}
       //DEMIX conditionals
           {$Define RecordDEMIX}
-          //{$Define RecordDEMIX_TileStats}
+          {$Define RecordDEMIX_TileStats}
           {$Define RecordDEMIXCollections}
           {$Define RecordDEMIX15m}
+          {$Define RecordDEMIX15mFull}
+          //{$Define TrackAverageStats}
           //{$Define DEMIXtrackFUV}
           //{$Define DEMIXdirectories
           //{$Define RecordDEMIXMakeRefFull}
@@ -430,7 +432,6 @@ type
     Arcsecondrectangularpixels1: TMenuItem;
     DEMcornerstable1: TMenuItem;
     netcdf1: TMenuItem;
-    ACOLITEallopensatelliteimages1: TMenuItem;
     Fatfingers1: TMenuItem;
     Openrecyclebin1: TMenuItem;
     Existingfile1: TMenuItem;
@@ -518,16 +519,13 @@ type
     Skipeifpresent1: TMenuItem;
     Overwirte2: TMenuItem;
     Overwirte3: TMenuItem;
-    N42: TMenuItem;
+    //N42: TMenuItem;
     N47: TMenuItem;
     DeltaDTMfortestareas1: TMenuItem;
     Skipifexists3: TMenuItem;
-    CreatefinalDB1: TMenuItem;
-    N3DEPfileswithtag421121: TMenuItem;
-    N46: TMenuItem;
     Mergechannelnetworkevaluations1: TMenuItem;
     Changemode1: TMenuItem;
-    DEMIXtilesperareaandcoastalsubset1: TMenuItem;
+    //DEMIXtilesperareaandcoastalsubset1: TMenuItem;
     Skiipifpresent1: TMenuItem;
     Combineallcombinedimages1: TMenuItem;
     CoastalDEMfortestareas1: TMenuItem;
@@ -536,7 +534,6 @@ type
     Skipifpresent1: TMenuItem;
     Mergegeomorphonevaluatioins1: TMenuItem;
     Skipifdone1: TMenuItem;
-    MovereferenceDSMs1: TMenuItem;
     DEMIXtilesineachareaforFULLU120U80andandU101: TMenuItem;
     Ridgesandvalleys1: TMenuItem;
     Mergeridgesandvalleys1: TMenuItem;
@@ -660,6 +657,28 @@ type
     GED15filedimensions1: TMenuItem;
     ClipGEED15files1: TMenuItem;
     DeletecorruptedWGSEGMfiles1: TMenuItem;
+    Inventoryreferenceandtestfiles1: TMenuItem;
+    N15mtilestatistics1: TMenuItem;
+    N25: TMenuItem;
+    N30: TMenuItem;
+    Differencedistributionstatistics2: TMenuItem;
+    Movesourcedatahardwiredforlocations1: TMenuItem;
+    Alldirectoriesunderdirectitory1: TMenuItem;
+    MixedFUVstatistics1: TMenuItem;
+    N39: TMenuItem;
+    N40: TMenuItem;
+    MergeCSVdifferencedistribution1: TMenuItem;
+    MergeCSVFUVstatistics1: TMenuItem;
+    Start15mcomparisoon1: TMenuItem;
+    Mergeallthree1: TMenuItem;
+    DeleteGEM15files1: TMenuItem;
+    DeleteallTIFFfiles1: TMenuItem;
+    InventoryCSVfiles1: TMenuItem;
+    N74: TMenuItem;
+    CreateallthreeCSVfiles1: TMenuItem;
+    N46: TMenuItem;
+    N75: TMenuItem;
+    N76: TMenuItem;
     procedure Updatehelpfile1Click(Sender: TObject);
     procedure VRML1Click(Sender: TObject);
     procedure HypImageSpeedButtonClick(Sender: TObject);
@@ -914,7 +933,6 @@ type
     procedure Arcsecondrectangularpixels1Click(Sender: TObject);
     procedure DEMcornerstable1Click(Sender: TObject);
     procedure netcdf1Click(Sender: TObject);
-    procedure ACOLITEallopensatelliteimages1Click(Sender: TObject);
     procedure Fatfingers1Click(Sender: TObject);
     procedure Openrecyclebin1Click(Sender: TObject);
     procedure Existingfile1Click(Sender: TObject);
@@ -960,12 +978,12 @@ type
     procedure Reference1secDTMsfromCanadianlidar1Click(Sender: TObject);
     procedure Graphevaluationandscores1Click(Sender: TObject);
     procedure DEMIX2Click(Sender: TObject);
-    procedure N42Click(Sender: TObject);
+    //procedure N42Click(Sender: TObject);
     procedure DeltaDTMfortestareas1Click(Sender: TObject);
-    procedure CreatefinalDB1Click(Sender: TObject);
+    //procedure CreatefinalDB1Click(Sender: TObject);
     procedure Mergechannelnetworkevaluations1Click(Sender: TObject);
     procedure Changemode1Click(Sender: TObject);
-    procedure DEMIXtilesperareaandcoastalsubset1Click(Sender: TObject);
+    //procedure DEMIXtilesperareaandcoastalsubset1Click(Sender: TObject);
     procedure InventorytestandrefereneDEMsbytestarea1Click(Sender: TObject);
     procedure Combineallcombinedimages1Click(Sender: TObject);
     procedure CoastalDEMfortestareas1Click(Sender: TObject);
@@ -1050,6 +1068,22 @@ type
     procedure GED15filedimensions1Click(Sender: TObject);
     procedure ClipGEED15files1Click(Sender: TObject);
     procedure DeletecorruptedWGSEGMfiles1Click(Sender: TObject);
+    procedure Inventoryreferenceandtestfiles1Click(Sender: TObject);
+    procedure N15mtilestatistics1Click(Sender: TObject);
+    procedure Differencedistributionstatistics2Click(Sender: TObject);
+    procedure Movesourcedatahardwiredforlocations1Click(Sender: TObject);
+    procedure Alldirectoriesunderdirectitory1Click(Sender: TObject);
+    procedure MixedFUVstatistics1Click(Sender: TObject);
+    procedure N40Click(Sender: TObject);
+    procedure MergeCSVdifferencedistribution1Click(Sender: TObject);
+    procedure MergeCSVFUVstatistics1Click(Sender: TObject);
+    procedure Start15mcomparisoon1Click(Sender: TObject);
+    procedure Mergeallthree1Click(Sender: TObject);
+    procedure DeleteGEM15files1Click(Sender: TObject);
+    procedure DeleteallTIFFfiles1Click(Sender: TObject);
+    procedure InventoryCSVfiles1Click(Sender: TObject);
+    procedure CreateallthreeCSVfiles1Click(Sender: TObject);
+    procedure N75Click(Sender: TObject);
   private
     procedure SunViews(Which : integer);
     procedure SeeIfThereAreDebugThingsToDo;
@@ -1624,11 +1658,28 @@ begin
     SunViews(2);
 end;
 
+procedure Twmdem.DeleteallTIFFfiles1Click(Sender: TObject);
+var
+   Startdir,fName : PathStr;
+   theFiles : tStringList;
+   i : integer;
+begin
+   GetDOSPath('15m base directory',StartDir);
+   theFiles := Nil;
+   Petmar.FindMatchingFiles(StartDir,'*.tif',TheFiles,5);
+   for i := 0 to pred(theFiles.Count) do begin
+       fName := theFiles.Strings[i];
+       DeleteFileIfExists(fName);
+   end;
+   theFiles.Destroy;
+end;
+
 procedure Twmdem.DeletecorruptedWGSEGMfiles1Click(Sender: TObject);
 var
-   DEMdir,fName : PathStr;
-   theFiles,Results : tStringList;
-   i, Width,Height : integer;
+   //DEMdir,
+   fName : PathStr;
+   theFiles{,Results} : tStringList;
+   i{, Width,Height} : integer;
 begin
    if (MDDef.DEMIX_BaseDir = '') or (Not ValidPath(MDDef.DEMIX_BaseDir)) then begin
       GetDOSPath('DEMIX base directory',MDDef.DEMIX_BaseDir);
@@ -1643,6 +1694,24 @@ begin
    end;
    theFiles.Destroy;
 end;
+
+
+procedure Twmdem.DeleteGEM15files1Click(Sender: TObject);
+var
+   Startdir,fName : PathStr;
+   theFiles : tStringList;
+   i : integer;
+begin
+   GetDOSPath('15m base directory',StartDir);
+   theFiles := Nil;
+   Petmar.FindMatchingFiles(StartDir,'GEM15_DTM.tif',TheFiles,5);
+   for i := 0 to pred(theFiles.Count) do begin
+       fName := theFiles.Strings[i];
+       DeleteFileIfExists(fName);
+   end;
+   theFiles.Destroy;
+end;
+
 
 procedure Twmdem.Deletemergeddirectorieswithsmallnumberoffiles1Click(Sender: TObject);
 begin
@@ -1698,12 +1767,6 @@ begin
    WantBoundBoxGeo.YMin := -85;
    WantBoundBoxGeo.YMax := 85;
    CreateDEMIXTileShapefile(fName,WantBoundBoxGeo,false,true);
-end;
-
-
-procedure Twmdem.DEMIXtilesperareaandcoastalsubset1Click(Sender: TObject);
-begin
-   FindTilesInAreaForCoast;
 end;
 
 
@@ -2265,7 +2328,7 @@ var
          end;
 
          if (Action = 'RESAMP_AVG') and OpenADEM(true) then begin
-            DEMGlb[DEM].ResampleByAveraging(false,Outfile);
+            ResampleByAveraging(false,DEM,Outfile);
          end;
 
          if (Action = 'LCP') then begin
@@ -2433,8 +2496,6 @@ begin
          TryAutoOpen;
       end;
 
-
-
       ZeroRecordsAllowed := true;
       FName := NextFileNumber(MDtempDir,'Global_dbs_','.dbf');
       CreateDB := tCreateDataBase.Create(FName);
@@ -2476,11 +2537,22 @@ var
    DownFName,LocalFile : PathStr;
 begin
 (*
+   {$IfDef FullDEM15mDebug}
+      DEMIX_UTM_based_processing(udClearAreaLocks);
+   {$EndIf}
 
-   Lat := 25;
-   Long := 65;
+DEMIX_UTM_based_processing(udDiffDist15m);
+
+   Lat := 38.5;
+   Long := -112.5;
+   gem_15_TileName(false,Lat,Long,DownFName,LocalFile);
+   writeLineToDebugFile(LatLongDegreeToString(Lat,Long,DecDegrees) + '  ' + DownFName + '  ' + LocalFile);
+
+   Lat := 50.5;
+   Long := -115.5;
    gem_15_TileName(true,Lat,Long,DownFName,LocalFile);
    writeLineToDebugFile(LatLongDegreeToString(Lat,Long,DecDegrees) + '  ' + DownFName + '  ' + LocalFile);
+
    Lat := 3;
    Long := 35;
    gem_15_TileName(true,Lat,Long,DownFName,LocalFile);
@@ -2528,18 +2600,6 @@ begin
    NoAutoOpen := false;
    Self.Visible := false;
    {$If Defined(MessageStartup) or Defined(TrackFormCreate)} MessageToContinue('FormCreate out'); {$EndIf}
-end;
-
-
-procedure Twmdem.ACOLITEallopensatelliteimages1Click(Sender: TObject);
-var
-   i : integer;
-begin
-   for i := 1 to NumSatImageOpen do  begin
-       if ValidSatImage(i) then begin
-          ACOLITEprocessing(SatImage[i].SelectionMap,false);
-       end;
-   end;
 end;
 
 
@@ -2673,6 +2733,11 @@ begin
    DEMIX_UTM_based_processing(udFUVCalc);
 end;
 
+procedure Twmdem.Alldirectoriesunderdirectitory1Click(Sender: TObject);
+begin
+   Batchchangepartoffilenames1Click(Alldirectoriesunderdirectitory1);
+end;
+
 procedure Twmdem.Allfilesunderdirectory1Click(Sender: TObject);
 begin
    Batchchangepartoffilenames1Click(Sender);
@@ -2784,9 +2849,15 @@ begin
    DEMIX_UTM_based_processing(udCreate15m);
 end;
 
-procedure Twmdem.N42Click(Sender: TObject);
+procedure Twmdem.N15mtilestatistics1Click(Sender: TObject);
 begin
-   DeleteFilesForATestArea;
+   DEMIX_UTM_based_processing(udTileStats15m);
+end;
+
+
+procedure Twmdem.N40Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udMergeTileStats15m);
 end;
 
 procedure Twmdem.N45Click(Sender: TObject);
@@ -2818,6 +2889,11 @@ begin
    VerifyRecordsToUse(DEMIX_criteria_tolerance_fName,'PARAMETER');
 end;
 
+procedure Twmdem.N75Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udWGSEGM2008);
+end;
+
 procedure Twmdem.Newsatelliteimage1Click(Sender: TObject);
 begin
    {$IfDef ExSat}
@@ -2831,6 +2907,7 @@ procedure Twmdem.nMAEtest1Click(Sender: TObject);
 begin
     PermformNAEtest;
 end;
+
 
 procedure Twmdem.FormClose(Sender: TObject; var Action: TCloseAction);
 begin
@@ -3069,7 +3146,7 @@ var
    FilesWanted,Metadata : tStringList;
    DefaultFilter : byte;
    OutPath,fName,NewFName : PathStr;
-   NewName : shortString;
+   //NewName : shortString;
    i : integer;
 
       procedure RenameDEM(DEMName,DEMmetadata : PathStr);
@@ -3263,73 +3340,106 @@ const
    TileSize = 10000;
    OpenMap = false;
 var
-   DTMname,LCName,OutName : PathStr;
-   TileName : shortstring;
    Results : tStringList;
-   n,DEM,ThinDEM,lc : integer;
-   ForestPC,UrbanPC,BarrenPC,WaterPC,Avg_slope : float32;
-   Lat,Long,
-   UpperRightX,UpperRightY,
-   LowerLeftX,LowerLeftY,x,y : float64;
-   bb : sfBoundBox;
-   ForestEdge,EdgeAll : float32;
-begin
-   HeavyDutyProcessing := true;
-   MDdef.ShowWinExec := false;
-   SetColorForProcessing;
 
-   DTMname := 'J:\friuli\friuli2mDTMEgm2008.tif';
-   LowerLeftX := 292830.000;
-   LowerLeftY := 5056105.000;
-   UpperRightX := 401690.000;
-   UpperRightY := 5168715.000;
 
-   LowerLeftX := TileSize * succ(trunc(LowerLeftX / TileSize));
-   LowerLeftY := TileSize * succ(trunc(LowerLeftY / TileSize));
-   UpperRightX := TileSize * (trunc(UpperRightX / TileSize));
-   UpperRightY := TileSize * (trunc(UpperRightY / TileSize));
-
-   Results := Nil;
-   n := 0;
-   x := LowerLeftX;
-   Results := tStringList.Create;
-   Results.Add('DEMIX_TILE,LAT,LONG,AVG_SLOPE,FOREST_PC,BARREN_PC,URBAN_PC,WATER_PC,EDGE_FORST,EDGE_ALL');
-
-   while x  < UpperRightX do begin
-      y := LowerLeftY;
-      while y < UpperRightY do begin
-         inc(n);
-         TileName := 'friuli_' + RealToString(x,-12,0) + '_' + RealToString(y,-12,0);
-         wmDEM.SetPanelText(1,IntToStr(n) + '  ' +  TileName,true);
-         bb.XMin := x;
-         bb.YMin := y;
-         bb.XMax := x + TileSize;
-         bb.YMax := y + TileSize;
-
-         DEM := ExtractFromMonsterTIFFforBoundingBox(DTMName,bb,OpenMap,TileName);
-         if DEMglb[DEM].ComputeMissingDataPercentage(DEMglb[DEM].FullDEMGridLimits) < 50 then begin
-            ThinDEM := DEMglb[DEM].ThinThisDEM(OpenMap,'',15,true);
-            DEMglb[ThinDEM].DEMCenterPoint(Lat,Long);
-            bb := DEMglb[DEM].DEMBoundBoxGeo;
-            Avg_slope := DEMglb[ThinDEM].AverageDEMslope(DEMglb[ThinDEM].FullDEMGridLimits);
-            LCname :=MDtempDir + 'tilename_landcover.tif';
-            lc := LoadLC10LandCover(LCname,bb,false,true);
-            SimplifiedLandCoverPercentages(lc,DEMGlb[LC].FullDEMGridLimits,ForestPC,UrbanPC,BarrenPC,WaterPC);
-
-            if (DEMGlb[LC].DEMHeader.ElevUnits = euWorldCover10m) then begin
-               ForestEdge := DEMGlb[LC].PercentageEdgePixels(10,EdgeAll);
-            end
-            else ForestEdge := -999;
-            Results.Add(TileName + ',' + RealToString(Lat,-12,-3) + ',' + RealToString(Long,-12,-3) + ',' +
-               RealToString(Avg_slope,-8,-2) + ',' + RealToString(ForestPC,-8,-2) + ',' + RealToString(BarrenPC,-8,-2) + ',' +
-               RealToString(UrbanPC,-8,-2) + ',' + RealToString(WaterPC,-8,-2) + ',' + RealToString(ForestEdge,-8,-2) + ',' + RealToString(EdgeAll,-8,-2));
-         end;
-
-         CloseAllDEMs;
-         y := y + TileSize;
+   procedure OneRefType(RefType : shortstring);
+   var
+      DTMname,LCName,fName : PathStr;
+      TileName : shortstring;
+      n,DEM,ThinDEM,lc : integer;
+      ForestPC,UrbanPC,BarrenPC,WaterPC,Avg_slope : float32;
+      Lat,Long,
+      UpperRightX,UpperRightY,
+      LowerLeftX,LowerLeftY,x,y : float64;
+      bb : sfBoundBox;
+      ForestEdge,EdgeAll,pcMissing : float32;
+   begin
+      DTMname := 'J:\friuli\friuli' + RefType + '1mEgm2008meta.tif';
+      if not GeotiffBoundingBoxProj(DTMName,bb) then begin
+         exit;
       end;
-      x := x + TileSize;
+
+      HeavyDutyProcessing := true;
+      MDdef.ShowWinExec := false;
+      SetColorForProcessing;
+      LowerLeftX := bb.xmin;  //292830.000;
+      LowerLeftY := bb.ymin;  //5056105.000;
+      UpperRightX := bb.xmax;  //401690.000;
+      UpperRightY := bb.ymax;  //5168715.000;
+
+      LowerLeftX := TileSize * succ(trunc(LowerLeftX / TileSize));
+      LowerLeftY := TileSize * succ(trunc(LowerLeftY / TileSize));
+      UpperRightX := TileSize * (trunc(UpperRightX / TileSize));
+      UpperRightY := TileSize * (trunc(UpperRightY / TileSize));
+
+      n := 0;
+
+      x := LowerLeftX;
+      while x < UpperRightX do begin
+         y := LowerLeftY;
+         while y < UpperRightY do begin
+            inc(n);
+            TileName := 'it_friuli_' + RefType + '_' + RealToString(x/TileSize,-12,0) + '_' + RealToString(y/TileSize,-12,0);
+            wmDEM.SetPanelText(1,IntToStr(n) + '  ' +  TileName,true);
+            bb.XMin := x;
+            bb.YMin := y;
+            bb.XMax := x + TileSize;
+            bb.YMax := y + TileSize;
+
+            DEM := ExtractFromMonsterTIFFforBoundingBox(DTMName,bb,OpenMap,TileName);
+            PCmissing := DEMglb[DEM].ComputeMissingDataPercentage(DEMglb[DEM].FullDEMGridLimits);
+            if PCmissing > 5 then begin
+               //skip partial tiles
+            end
+            else begin
+               fName := 'F:\demix_db_4.3\aa_ref_HRDEM\it_friuli\wgs_egm\' + TileName + '.tif';
+               DEMglb[DEM].SaveAsGeotiff(fName);
+            end;
+
+(*
+            PCmissing := DEMglb[DEM].ComputeMissingDataPercentage(DEMglb[DEM].FullDEMGridLimits);
+            if PCmissing > 5 then begin
+               //skip partial tiles
+            end
+            else begin
+               DEMglb[DEM].SaveAsGeotiff(fName);
+               ThinDEM := DEMglb[DEM].ThinThisDEM(OpenMap,'',30,true);
+               DEMglb[ThinDEM].DEMCenterPoint(Lat,Long);
+               bb := DEMglb[DEM].DEMBoundBoxGeo;
+               Avg_slope := DEMglb[ThinDEM].AverageDEMslope(DEMglb[ThinDEM].FullDEMGridLimits);
+               LCname := MDtempDir + 'tilename_landcover.tif';
+               lc := LoadLC10LandCover(LCname,bb,false,true);
+               SimplifiedLandCoverPercentages(lc,DEMGlb[LC].FullDEMGridLimits,ForestPC,UrbanPC,BarrenPC,WaterPC);
+
+               if (DEMGlb[LC].DEMHeader.ElevUnits = euWorldCover10m) then begin
+                  ForestEdge := DEMGlb[LC].PercentageEdgePixels(10,EdgeAll);
+               end
+               else begin
+                  ForestEdge := -999;
+                  EdgeAll := -999;
+               end;
+               Results.Add(TileName + ',' + RealToString(Lat,-12,-3) + ',' + RealToString(Long,-12,-3) + ',' +
+                  RealToString(Avg_slope,-8,-2) + ',' + RealToString(ForestPC,-8,-2) + ',' + RealToString(BarrenPC,-8,-2) + ',' +
+                  RealToString(UrbanPC,-8,-2) + ',' + RealToString(WaterPC,-8,-2) + ',' + RealToString(ForestEdge,-8,-2) + ',' + RealToString(EdgeAll,-8,-2) +
+                  ',' + RealToString(PCMissing,-8,-2));
+            end;
+*)
+            CloseAllDEMs;
+            y := y + TileSize;
+         end {while y};
+         x := x + TileSize;
+      end {while x};
    end;
+
+var
+   OutName : PathStr;
+begin
+   Results := tStringList.Create;
+   Results.Add('DEMIX_TILE,LAT,LONG,AVG_SLOPE,FOREST_PC,BARREN_PC,URBAN_PC,WATER_PC,EDGE_FORST,EDGE_ALL,PC_MISSING');
+
+   OneRefType('DSM');
+
    OutName := MDtempDir + 'friuli_tiles.dbf';
    StringList2CSVtoDB(Results,OutName);
    HeavyDutyProcessing := false;
@@ -3567,35 +3677,34 @@ end;
 
 
 procedure Twmdem.MovemergedtilereferenceandtestDEMs1Click(Sender: TObject);
+const
+   TheDirs : array[1..3] of shortstring = ('source','wgs_egm','merges');
 var
-   MergedDir,MainDir,Dest,TileDir,ThisDir,ThisDest: PathStr;
-   AreaName : ShortString;
-   Merges,Tiles,ManyMerges : tStringList;
+   OldDir,NewDir,MovingFromDir,MovingToDir
+   {,MergedDir,MainDir,Dest,TileDir,ThisDir,ThisDest} : PathStr;
+   //AreaName : ShortString;
+   //Merges,Tiles,
+   ManyMerges : tStringList;
    i,j,k : integer;
 begin
 
-MessageToContinue('Check carefully; last time this did not work');
-
-   MergedDir := 'G:\demix_utm_tiles\';
-   MainDir := 'G:\demix_utm_tiles\';
+   NewDir := 'f:\demix_db_4.3\aa_ref_HRDEM\';
    ManyMerges := tStringList.Create;
-   ManyMerges.Add(MergedDir);
-   GetMultipleDirectories('Area with misplaced merged tiles', ManyMerges);
+   ManyMerges.Add(OldDir);
+   GetMultipleDirectories('Areas with HRDEM', ManyMerges);
    for k := 0 to pred(ManyMerges.Count) do begin
-       MergedDir := ManyMerges.Strings[k];
-       AreaName := LastSubDir(MergedDir);
-       Merges := GetSubDirsInDirectory(MergedDir);
-       for I := 0 to pred(Merges.Count) do begin
-           TileDir := MergedDir + Merges.Strings[i] + '\' +  Merges.Strings[i] +  RefTestStr;
-           System.IOUtils.TDirectory.Move(TileDir,MergedDir);
-           System.IOUtils.TDirectory.Delete(Dest + AreaName);
+       for i := 1 to 3 do
+       MovingFromDir := ManyMerges.Strings[k];
+       MovingToDir := NewDir + LastSubDir(MovingFromDir);
+       if ValidPath(MovingFromDir) and (not ValidPath(MovingToDir)) then begin
+           System.IOUtils.TDirectory.Move(MovingFromDir,MovingToDir);
        end;
    end;
    ManyMerges.Destroy;
 exit;
 
 MessageToContinue('Check carefully; last time this did not work');
-
+(*
    MergedDir := 'G:\demix_utm_tiles\aa_hrd_merges\';
    MainDir := 'G:\demix_utm_tiles\';
    ManyMerges := tStringList.Create;
@@ -3621,6 +3730,41 @@ MessageToContinue('Check carefully; last time this did not work');
           Tiles.Destroy;
        end;
        Merges.Destroy;
+   end;
+   ManyMerges.Destroy;
+*)
+end;
+
+procedure Twmdem.Movesourcedatahardwiredforlocations1Click(Sender: TObject);
+const
+   TheDirs : array[1..3] of shortstring = ('source','wgs_egm','merges');
+var
+   //OldDir,
+   NewDir,//MovingFromDir,
+   MovingToDir : PathStr;
+   //MergedDir,MainDir,Dest,TileDir,ThisDir,ThisDest: PathStr;
+   //AreaName : ShortString;
+   //Merges,Tiles,
+   ManyMerges : tStringList;
+   //i,j,
+   k : integer;
+begin
+   NewDir := 'f:\demix_db_4.3\aa_ref_HRDEM\';
+   ManyMerges := tStringList.Create;
+   ManyMerges.Add('f:\demix_db_4.3\');
+   GetMultipleDirectories('Areas with HRDEM', ManyMerges);
+   for k := 0 to pred(ManyMerges.Count) do begin
+      MovingToDir := NewDir + LastSubDir(ManyMerges.Strings[k]);
+      if not ValidPath(MovingToDir) then MkDir( MovingToDir);
+(*
+       for i := 1 to 3 do begin
+          MovingFromDir := ManyMerges.Strings[k] + TheDirs[i];
+          MovingToDir := NewDir + LastSubDir(MovingFromDir);
+          if ValidPath(MovingFromDir) and (not ValidPath(MovingToDir)) then begin
+              System.IOUtils.TDirectory.Move(MovingFromDir,MovingToDir);
+          end;
+       end;
+*)
    end;
    ManyMerges.Destroy;
 end;
@@ -3662,6 +3806,12 @@ begin
    {$EndIf}
 end;
 
+procedure Twmdem.CreateallthreeCSVfiles1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udDiffDist15m);
+   DEMIX_UTM_based_processing(udFUV15m);
+end;
+
 procedure Twmdem.Createcompositebitmap1Click(Sender: TObject);
 begin
    RestoreBigCompositeBitmap('');
@@ -3675,12 +3825,6 @@ end;
 procedure Twmdem.CreateDEMsfromlidar1Click(Sender: TObject);
 begin
    CreateDEMsfromLidar;
-end;
-
-
-procedure Twmdem.CreatefinalDB1Click(Sender: TObject);
-begin
-   CreateFinalDiffDistDB;
 end;
 
 
@@ -3726,6 +3870,11 @@ begin
 end;
 
 
+procedure Twmdem.InventoryCSVfiles1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udInventoryCSV15m);
+end;
+
 procedure Twmdem.InventoryDILUVIUMbytestarea1Click(Sender: TObject);
 begin
    {$IfDef IncludeCoastalDEMs} CheckLowElevationAreas; {$EndIf}
@@ -3739,6 +3888,11 @@ end;
 procedure Twmdem.InventoryofLC10files1Click(Sender: TObject);
 begin
    MakeDBwithLC10FileInventory;
+end;
+
+procedure Twmdem.Inventoryreferenceandtestfiles1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udInventory15m);
 end;
 
 procedure Twmdem.Inventorysourcefiles1Click(Sender: TObject);
@@ -4067,7 +4221,7 @@ procedure Twmdem.ClipGEED15files1Click(Sender: TObject);
 var
    DEMdir,fName : PathStr;
    theFiles : tStringList;
-   i, Width,Height,DEM : integer;
+   i, {Width,Height,}DEM : integer;
 begin
     SetColorForProcessing;
     DEMdir := MainMapData + 'indexed_data\dems\GEM15_DTM';
@@ -4080,6 +4234,7 @@ begin
           DEM := OpenNewDEM(fName,false);
           if ValidDEM(DEM) then begin
              fName := theFiles.Strings[i];
+             DEMglb[DEM].DEMheader.VerticalCSTypeGeoKey := VertCSEGM96;
              DEMglb[DEM].SavePartOfDEMWithDataGeotiff(fName);
              CloseSingleDEM(DEM);
           end;
@@ -4087,6 +4242,7 @@ begin
     end;
     TheFiles.Destroy;
     SetColorForWaiting;
+    SetPanelText(1,'');
 end;
 
 procedure Twmdem.CloneEXE1Click(Sender: TObject);
@@ -4094,7 +4250,7 @@ var
    ch : ANSIChar;
    NewName : PathStr;
 begin
-  for ch := '2' to '7' do begin
+  for ch := '2' to '5' do begin
      NewName := ProgramRootDir + 'MD' + ch + '.exe';
      DeleteFileIfExists(NewName);
      Petmar.CopyFile(Application.ExeName, NewName);
@@ -4520,6 +4676,14 @@ begin
    //DEMIX_merge_Visioterra_source;
 end;
 
+procedure Twmdem.Mergeallthree1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udMergeTileStats15m);
+   DEMIX_UTM_based_processing(udMergeDiffDist15m);
+   DEMIX_UTM_based_processing(udMergeMixedFUV15m);
+end;
+
+
 procedure Twmdem.Mergechannelnetworkevaluations1Click(Sender: TObject);
 begin
    MergeCSV(3);
@@ -4531,6 +4695,18 @@ begin
    DEMIX_UTM_based_processing(udMergeCopDTMDSMcompare);
 end;
 
+
+procedure Twmdem.MergeCSVdifferencedistribution1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udMergeDiffDist15m);
+   CloseAlldataandwindows1Click(Sender);
+end;
+
+procedure Twmdem.MergeCSVFUVstatistics1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udMergeMixedFUV15m);
+   CloseAlldataandwindows1Click(Sender);
+end;
 
 procedure Twmdem.Mergegeomorphonevaluatioins1Click(Sender: TObject);
 begin
@@ -5009,6 +5185,11 @@ begin
 end;
 
 
+procedure Twmdem.MixedFUVstatistics1Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udFUV15m);
+end;
+
 function OpenGazFile(fName : PathStr = '') : integer;
 begin
    wmdem.VectorMapButtonClick(Nil);
@@ -5036,6 +5217,11 @@ begin
    SimpleProfiles;
 end;
 
+
+procedure Twmdem.Differencedistributionstatistics2Click(Sender: TObject);
+begin
+   DEMIX_UTM_based_processing(udDiffDist15m);
+end;
 
 procedure Twmdem.Differencetwobitmaps1Click(Sender: TObject);
 begin
@@ -5239,6 +5425,16 @@ begin
     GDAL_netcdf;
 end;
 
+
+procedure Twmdem.Start15mcomparisoon1Click(Sender: TObject);
+var
+   db : integer;
+begin
+   StopSplashing;
+   GetDEMIXpaths(false);
+   db := OpenMultipleDataBases('15 m DEM comparison');
+   if ValidDB(db) then StartDSMandDTMcomparison(DB);
+end;
 
 procedure Twmdem.StartDSMDTMcomparison1Click(Sender: TObject);
 var
@@ -5658,7 +5854,7 @@ end;
 
 procedure Twmdem.Batchchangefoldernames1Click(Sender: TObject);
 begin
-   Batchchangepartoffilenames1Click(Sender)
+   Batchchangepartoffilenames1Click(Sender);
 end;
 
 procedure Twmdem.Batchchangepartoffilenames1Click(Sender: TObject);
@@ -5666,16 +5862,35 @@ const
    NameContains : shortstring = 'DSC_';
    ChangeTo : shortstring = 'NEW_';
 var
+   LList: TStringDynArray;
    fName,NewName,BaseName : PathStr;
    Ext : ExtStr;
    i,Changed : integer;
    FilesWanted : TStringList;
+   SubDirs: TStringDynArray;
+   Dir : string;
    DefaultFilter : byte;
 begin
    DefaultFilter := 1;
    BaseName := '';
    Petmar.GetString('phrase to replace',NameContains,false,ValidDosFileNameChars);
    Petmar.GetString('replacement phrase',ChangeTo,false,ValidDosFileNameChars);
+
+   if Sender = Alldirectoriesunderdirectitory1 then begin
+      if not GetDOSPath('Directory to rename all files below',BaseName) then exit;
+      LList := TDirectory.GetDirectories(BaseName, NameContains, TSearchOption.soAllDirectories);
+      SubDirs := TDirectory.GetDirectories(BaseName, '*', TSearchOption.soAllDirectories);
+
+      for Dir in SubDirs do begin
+          fName := Dir;
+          if AnsiContainsText(fName,NameContains) then begin
+             NewName := StringReplace(fName,NameContains,ChangeTo,[rfReplaceAll, rfIgnoreCase]);
+             RenameFile(fName,NewName);
+          end;
+      end;
+      exit;
+   end;
+
    repeat
       FilesWanted := tStringList.Create;
       FilesWanted.Add(BaseName);
@@ -5709,7 +5924,7 @@ begin
       FilesWanted.Free;
       ShowDefaultCursor;
    until not AnswerIsYes('Changed ' + IntToStr(Changed) + ' names.  Change more');
-end;
+end {Twmdem.Batchchangepartoffilenames1Click};
 
 
 procedure Twmdem.Both1Click(Sender: TObject);
@@ -5735,6 +5950,7 @@ begin
    {$EndIf}
 end;
 
+(*
 procedure WriteQuickFile(fName : PathStr; OneLiner : string);
 var
    Test : tStringList;
@@ -5744,6 +5960,7 @@ begin
    Test.SaveToFile(fName);
    Test.Free;
 end;
+*)
 
 
 procedure Twmdem.Verticalearthcurvature1Click(Sender: TObject);
@@ -6059,16 +6276,12 @@ end;
 
 
 procedure Twmdem.OpenandmergeGeotiffs1Click(Sender: TObject);
-{$IfDef ExGDAL}
-begin
-{$Else}
 var
    MergefName : PathStr;
 begin
    MergeFName := '';
    CallGDALMerge(MergefName,Nil);
    OpenAndDisplaySatelliteScene(Nil,MergefName,true,true,true);
-{$EndIf}
 end;
 
 procedure Twmdem.Openclimatemonthlymultigrids1Click(Sender: TObject);

@@ -24,7 +24,7 @@
       //{$Define RecordSeqIndex}
       //{$Define RecordClustering}
       //{$Define RecordCloseDB}
-      //{$Define RecordCopyFieldLinkDB}
+      {$Define RecordCopyFieldLinkDB}
       //{$Define RecordLegend}
       //{$Define RecordDBNumericPlot}
       //{$Define RecordHyperion}
@@ -80,7 +80,7 @@
       //{$Define RecordMaskDEMShapeFile}
       //{$Define RecordZoomMap}
       //{$Define RecordIcons}
-      {$Define RecordDBGraphs}
+      //{$Define RecordDBGraphs}
       //{$Define RecordQuadFill
 
       //{$Define RecordDBindexes}
@@ -767,12 +767,9 @@ var
    PreEditFilter : ANSIstring;
 
 
-
 procedure MapWarCrimesDB(MapOwner : tMapForm; InputDB : integer; CountryMaps : boolean = false);
 procedure ProcessBuildings(MapOwner : tMapForm);
 procedure StatsWarCrimesDB(MapOwner : tMapForm; InputDB : integer);
-
-procedure WhereIsItDSMorDTMorTie(db : integer);
 
 
 implementation
@@ -2618,6 +2615,7 @@ end;
              dbTablef.Caption := TStr + ' gazetteer: ' + ExtractFileName(dbFullName);
          end;
 
+
          function TGISdataBaseModule.IsThisDEMIXdatabase : boolean;
          begin
              DEMIXdbType := ID_DEMIX_DB_type(dbNumber);
@@ -2650,7 +2648,7 @@ end;
 
                if MDDef.DBMinimizeOnOpen then dbTablef.WindowState := wsMinimized;
 
-               if MyData.FieldExists('BEAM') and MyData.FieldExists('TRACK_ID') then begin
+               if MyData.FieldExists('BEAM') and MyData.FieldExists('TRACK_ID') then begin  //ICESat
                   dbOpts.QFField1 := 'DATE';
                   dbOpts.QFField2 := 'TRACK_ID';
                   dbOpts.QFField3 := 'BEAM';

@@ -188,6 +188,7 @@ var
                    else if key = 'h_datum' then DEMHeader.h_DatumCode := NextLine
                    else if key = 'VertCSType' then DEMheader.VerticalCSTypeGeoKey := StrToInt(NextLine)
                    else if key = 'pixel_is' then DEMheader.RasterPixelIsGeoKey1025 := StrToInt(NextLine)
+                   else if key = 'missing' then DEMheader.MissingValue := StrToInt(NextLine)
                    else if key = 'wkt' then DEMheader.wktString := NextLine
                    else begin
                        IntKey := StrToInt(Key);
@@ -1010,8 +1011,10 @@ begin
 
    {$If Defined(RecordReadDEM) or Defined(TimeLoadDEM)} if (not Result) then WriteLineToDebugFile('ReadDEM failure'); {$EndIf}
 
-   if MDdef.MissingToSeaLevel and DEMGlb[ImportingDEM].ElevationDEM then DEMGlb[ImportingDEM].MissingDataToConstantVelue;
-   if MDdef.SeaLevelToMissing and DEMGlb[ImportingDEM].ElevationDEM then DEMGlb[ImportingDEM].MarkInRangeMissing(-0.01,0.01,NumPts);
+   if DEMGlb[ImportingDEM].ElevationDEM  then begin
+      if MDdef.MissingToSeaLevel then DEMGlb[ImportingDEM].MissingDataToConstantVelue
+      else if MDdef.SeaLevelToMissing then DEMGlb[ImportingDEM].MarkInRangeMissing(-0.01,0.01,NumPts);
+   end;
 
    if (ImportingDEM <> 0) and FileExists(DEMGlb[ImportingDEM].MetadataFileName) then begin
       DEMGlb[ImportingDEM].DEMmetadata.LoadFromFile(DEMGlb[ImportingDEM].MetadataFileName);

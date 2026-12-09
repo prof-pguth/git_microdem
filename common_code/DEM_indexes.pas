@@ -16,7 +16,7 @@ unit dem_indexes;
      //{$Define RecordIndexProblems}
      //{$Define RecordLoadMapLibraryBox}
      //{$Define MergeSummary}
-     {$Define RecordMerges}
+     //{$Define RecordMerges}
      //{$Define TrackPixelIs}
      //{$Define RecordDuplicatesInIndex}
      //{$Define TrackDEMCorners}
@@ -597,26 +597,6 @@ var
          IndexMapLibraryDataType('DEMS');
 
          {$IfDef RecordIndex} WriteLineToDebugFile('All data types done'); {$EndIf}
-
-         (*
-         if TheTable.FieldExists('MONSTER') then begin
-           IndexSeriesTable.ApplyFilter('');
-           IndexSeriesTable.First;
-           while not IndexSeriesTable.eof do begin
-              TheTable.ApplyFilter('SERIES=' + QuotedStr(IndexSeriesTable.GetFieldByNameAsString('SERIES')) + ' AND MONSTER=' + QuotedStr(''));
-              if (TheTable.RecordCount > 0) then begin
-                 IndexSeriesTable.Edit;
-                 IndexSeriesTable.SetFieldByNameAsInteger('NUM_FILES',TheTable.RecordCount);
-                 if TheTable.FindFieldRange('LAT_LOW',Min,Max) then IndexSeriesTable.SetFieldByNameAsFloat('LAT_LOW',Min);
-                 if TheTable.FindFieldRange('LAT_HI',Min,Max) then IndexSeriesTable.SetFieldByNameAsFloat('LAT_HI',Max);
-                 if TheTable.FindFieldRange('LONG_LOW',Min,Max) then IndexSeriesTable.SetFieldByNameAsFloat('LONG_LOW',Min);
-                 if TheTable.FindFieldRange('LONG_HI',Min,Max) then IndexSeriesTable.SetFieldByNameAsFloat('LONG_HI',Max);
-                 IndexSeriesTable.Next;
-              end
-              else IndexSeriesTable.Delete;
-           end;
-         end;
-         *)
          IndexSeriesTable.Destroy;
          for i := 0 to 1 do wmdem.StatusBar1.Panels[i].Text := '';
          SkipMenuUpdating := false;
@@ -787,8 +767,6 @@ begin
 end;
 
 
-
-
 function LoadMapLibraryPoint(Load : boolean; Lat,Long : float64; WantSeries : shortstring = ''; DisplayIt : boolean = true) : integer;
 const
    extra = 0.0001;
@@ -803,48 +781,40 @@ begin
 end;
 
 
-
-
 function GetListOfDataInBoxInSeries(Series : shortString; bb : sfBoundBox) : tStringList;
-
-     //function GetMapLibraryDataInBoundingBox(theFilter : string) : tStringList;
-      var
-         fName : PathStr;
-         IndexDataOnline : tMyData;
-         theFilter : string;
-      begin
-         {$If Defined(RecordIndex) or Defined(RecordImageIndex) or Defined(RecordIndexProblems)} WriteLineToDebugFile('GetDataInBoundingBox in DB filter: ' + theFilter); {$EndIf}
-         theFilter := '(' + MakeGeoFilterFromBoundingBox(bb) + ') AND SERIES = ' + QuotedStr(Series);
-         fName := MapLibraryFName;
-         IndexDataOnline := tMyData.Create(fName);
-         IndexDataOnline.ApplyFilter(theFilter);
-         Result := tStringList.Create;
-         Result.Sorted := true;
-         if (IndexDataOnline.RecordCount = 0) then begin
-            {$If Defined(LoadLibraryFail)} WriteLineToDebugFile('GetListOfDataInBoxInSeries fail, ' + theFilter); {$EndIf}
-         end
-         else begin
-            Result.Duplicates := dupIgnore;
-            while not IndexDataOnline.EOF do begin
-               fName := IndexDataOnline.GetFieldByNameAsString('FILENAME');
-               fName[1] := SeriesIndexFileName[1];
-               if not StrUtils.AnsiContainsText(UpperCase(fName),'ORIGINAL_') then begin
-                  Result.Add(fName);
-                  {$If Defined(RecordIndex) or Defined(RecordImageIndex)} WriteLineToDebugFile('GetDataInBoundingBox found: ' + ExtractFileName(fName)); {$EndIf}
-               end;
-               IndexDataOnline.Next;
-            end;
-            {$If Defined(RecordMultipleFilesInBoundingBox)}
-               if (Result.Count > 1) then begin
-                  WriteLineToDebugFile(''); WriteLineToDebugFile('Multiple files in box with filter=' + theFilter); WriteStringListToDebugFile(Result); WriteLineToDebugFile('');
-               end;
-            {$EndIf}
+var
+   fName : PathStr;
+   IndexDataOnline : tMyData;
+   theFilter : string;
+begin
+   {$If Defined(RecordIndex) or Defined(RecordImageIndex) or Defined(RecordIndexProblems)} WriteLineToDebugFile('GetDataInBoundingBox in DB filter: ' + theFilter); {$EndIf}
+   theFilter := '(' + MakeGeoFilterFromBoundingBox(bb) + ') AND SERIES = ' + QuotedStr(Series);
+   fName := MapLibraryFName;
+   IndexDataOnline := tMyData.Create(fName);
+   IndexDataOnline.ApplyFilter(theFilter);
+   Result := tStringList.Create;
+   Result.Sorted := true;
+   if (IndexDataOnline.RecordCount = 0) then begin
+      {$If Defined(LoadLibraryFail)} WriteLineToDebugFile('GetListOfDataInBoxInSeries fail, ' + theFilter); {$EndIf}
+   end
+   else begin
+      Result.Duplicates := dupIgnore;
+      while not IndexDataOnline.EOF do begin
+         fName := IndexDataOnline.GetFieldByNameAsString('FILENAME');
+         fName[1] := SeriesIndexFileName[1];
+         if not StrUtils.AnsiContainsText(UpperCase(fName),'ORIGINAL_') then begin
+            Result.Add(fName);
+            {$If Defined(RecordIndex) or Defined(RecordImageIndex)} WriteLineToDebugFile('GetDataInBoundingBox found: ' + ExtractFileName(fName)); {$EndIf}
          end;
-         IndexDataOnline.Destroy;
-     //end;
-
-//begin
-   //Result := GetMapLibraryDataInBoundingBox('(' + MakeGeoFilterFromBoundingBox(bb) + ') AND SERIES = ' + QuotedStr(Series));
+         IndexDataOnline.Next;
+      end;
+      {$If Defined(RecordMultipleFilesInBoundingBox)}
+         if (Result.Count > 1) then begin
+            WriteLineToDebugFile(''); WriteLineToDebugFile('Multiple files in box with filter=' + theFilter); WriteStringListToDebugFile(Result); WriteLineToDebugFile('');
+         end;
+      {$EndIf}
+   end;
+   IndexDataOnline.Destroy;
 end;
 
 
@@ -897,7 +867,6 @@ begin
 end;
 
 
-
 function MergeMultipleDEMsHere(var DEMList : TStringList; DisplayIt,GDALversion : boolean; MergefDir : PathStr = '') : integer;
 var
    FName : ShortString;
@@ -908,7 +877,7 @@ var
    Inbounds,UTMDEMs : boolean;
    MergeUTMzone,TileX,TileY : int32;
    CurDEM     : integer;
-   aName,ProjName,OldDEMName{,OutVRT}  : PathStr;
+   aName,ProjName,OldDEMName : PathStr;
    MenuStr : ShortString;
    SaveIt : boolean;
 
@@ -1112,6 +1081,7 @@ var
          procedure LoadTheDEMs(var LoadList : tStringList);
          var
             fName : PathStr;
+            NewList : tStringList;
             i : integer;
          begin
              {$If Defined(RecordIndex) or Defined(RecordDuplicatesInIndex)} WriteLineToDebugFile('Enter LoadTheDEMs, count='+IntToStr(LoadList.Count)); {$EndIf}
@@ -1127,7 +1097,7 @@ var
              end;
 
              {$IfDef RecordMerges}
-                WriteLineToDebugFile(WantSeries + '  ' + sfBoundBoxToString(bb,4));
+                WriteLineToDebugFile('LoadMapLibraryBox found ' + WantSeries + '  ' + sfBoundBoxToString(bb,4));
                 WriteStringListToDebugFile(LoadList,true);
              {$EndIf}
 
@@ -1143,17 +1113,41 @@ var
                 exit;
              end;
 
-             if (LoadList.Count = 1) then begin
-                fName := LoadList.Strings[0];
-                {$IfDef RecordIndex} WriteLineToDebugFile('load single DEM=' + ExtractFileName(fName)); {$EndIf}
-                LoadNewDEM(Result,fName,DisplayIt);
-                LoadList.Destroy;
+             if (WantSeries = 'GEM15_DSM') then begin
+                if (LoadList.Count = 1) then begin
+                   fName := LoadList.Strings[0];
+                   MergedName := MDTempDir + ExtractFileNameNoExt(fName) + '_mean.tif';
+                   GDALExtractSingleBandFromGeotiff(1,fName,MergedName);
+                   LoadNewDEM(Result,MergedName,DisplayIt);
+                   MergedName := ExtractFileNameNoExt(MergedName);
+                end
+                else begin
+                   NewList := tStringList.Create;
+                   for i  := 0 to pred(LoadList.Count) do begin
+                      fName := LoadList.Strings[0];
+                      MergedName := MDTempDir + ExtractFileNameNoExt(fName) + '_mean.tif';
+                      GDALExtractSingleBandFromGeotiff(1,fName,MergedName);
+                      NewList.Add(MergedName);
+                   end;
+                   Result := MergeMultipleDEMsHere(NewList,DisplayIt,false);  //May 2023, set to use old MICRODEM merge
+                   DEMGlb[Result].DEMFileName := NextFileNumber(MDTempDir, 'DEM15_DSM_Merge_','.dem');
+                   DEMGlb[Result].WriteNewFormatDEM(DEMGlb[Result].DEMFileName);
+                   NewList.Destroy;
+                end;
              end
              else begin
-                {$IfDef RecordIndex} WriteLineToDebugFile('call MergeDEMs, count=' + IntToStr(LoadList.Count)); {$EndIf}
-                Result := MergeMultipleDEMsHere(LoadList,DisplayIt,false);  //May 2023, set to use old MICRODEM merge
-                DEMGlb[Result].DEMFileName := NextFileNumber(MDTempDir, MergedName + '_','.dem');
-                DEMGlb[Result].WriteNewFormatDEM(DEMGlb[Result].DEMFileName);
+                if (LoadList.Count = 1) then begin
+                   fName := LoadList.Strings[0];
+                   {$IfDef RecordIndex} WriteLineToDebugFile('load single DEM=' + ExtractFileName(fName)); {$EndIf}
+                   LoadNewDEM(Result,fName,DisplayIt);
+                   LoadList.Destroy;
+                end
+                else begin
+                   {$IfDef RecordIndex} WriteLineToDebugFile('call MergeDEMs, count=' + IntToStr(LoadList.Count)); {$EndIf}
+                   Result := MergeMultipleDEMsHere(LoadList,DisplayIt,false);  //May 2023, set to use old MICRODEM merge
+                   DEMGlb[Result].DEMFileName := NextFileNumber(MDTempDir, MergedName + '_','.dem');
+                   DEMGlb[Result].WriteNewFormatDEM(DEMGlb[Result].DEMFileName);
+                end;
              end;
              if ValidDEM(Result) then begin
                 DEMGlb[Result].AreaName := MergedName;

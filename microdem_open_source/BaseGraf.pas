@@ -4495,9 +4495,11 @@ var
    Bitmap,BigBitmap : tMyBitmap;
    j, StartPix,PixWide : integer;
    fName2 : PathStr;
+   BaseCorner : shortstring;
 begin
    {$IfDef RecordAnimateGraph} WritelineToDebugFile('TThisBaseGraph.AnimateGraph in'); {$EndIf}
    {$IfDef TrackColors} GraphColorsRecord('Start animate graph'); {$EndIf}
+   BaseCorner := GraphDraw.LRcornerText + '   ';
    aMovie := tStringList.Create;
    GraphDraw.MultiPanelGraph := (not Movie);
    GraphDraw.GrayAllDataFilesFirst := true;

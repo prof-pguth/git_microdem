@@ -1052,9 +1052,6 @@ end;
 
 
 procedure TImageDispForm.Getcolorpalette1Click(Sender: TObject);
-{$IfDef ExGIS}
-begin
-{$Else}
 const
    MaxPaletteForDetail = 1024;
 var
@@ -1107,6 +1104,7 @@ begin
          end;
       end;
       EndProgress;
+
       Palette.Clear;
       Palette.Sorted := false;
       Palette.Add('NAME,COLOR,RED,GREEN,BLUE,COUNT');
@@ -1121,7 +1119,6 @@ begin
    end
    else DisplayAndPurgeStringList(Palette,'RGB palette ' + IntegerToString(nc) + ' entries');
    {$EndIf}
-{$EndIf}
 end;
 
 
@@ -2000,7 +1997,7 @@ end;
 
 procedure TImageDispForm.SpeedButton2Click(Sender: TObject);
 begin
-   Saveimage1Click(Sender);
+   Saveimageas1Click(Sender);
 end;
 
 

@@ -2,7 +2,7 @@ object wmdem: Twmdem
   Left = 0
   Top = 262
   Caption = 'GIS program loading'
-  ClientHeight = 1333
+  ClientHeight = 1353
   ClientWidth = 2418
   Color = clScrollBar
   DefaultMonitor = dmDesktop
@@ -1675,7 +1675,7 @@ object wmdem: Twmdem
   end
   object StatusBar1: TStatusBar
     Left = 0
-    Top = 1314
+    Top = 1334
     Width = 2418
     Height = 19
     Panels = <
@@ -2126,10 +2126,6 @@ object wmdem: Twmdem
         object Subsamplecomparethinaverage1: TMenuItem
           Caption = 'Subsample compare thin/average'
         end
-        object ACOLITEallopensatelliteimages1: TMenuItem
-          Caption = 'ACOLITE all open satellite images'
-          OnClick = ACOLITEallopensatelliteimages1Click
-        end
         object ASTERv4TimeSeries1: TMenuItem
           Caption = 'ASTER v4 Time Series'
           OnClick = ASTERv4TimeSeries1Click
@@ -2275,10 +2271,6 @@ object wmdem: Twmdem
         Caption = 'Sieve'
         GroupIndex = 4
         OnClick = Sieve1Click
-      end
-      object Seismicviewing1: TMenuItem
-        Caption = 'Seismic fence diagram'
-        GroupIndex = 4
       end
       object N29: TMenuItem
         Caption = '-'
@@ -2976,6 +2968,10 @@ object wmdem: Twmdem
           Caption = 'All files under directory'
           OnClick = Allfilesunderdirectory1Click
         end
+        object Alldirectoriesunderdirectitory1: TMenuItem
+          Caption = 'All directories under directory'
+          OnClick = Alldirectoriesunderdirectitory1Click
+        end
       end
       object Addprefixtoallfilesindirectory1: TMenuItem
         Caption = 'Add prefix to all files in a path'
@@ -3419,13 +3415,17 @@ object wmdem: Twmdem
   object DEMIXdbCreatePopupMenu: TPopupMenu
     Left = 1048
     Top = 280
-    object Graphevaluationandscores1: TMenuItem
-      Caption = 'Start DEMIX graph analysis'
-      OnClick = Graphevaluationandscores1Click
-    end
     object StartDSMDTMcomparison1: TMenuItem
       Caption = 'Start DSM/DTM comparison'
       OnClick = StartDSMDTMcomparison1Click
+    end
+    object Start15mcomparisoon1: TMenuItem
+      Caption = 'Start 15m comparisoon'
+      OnClick = Start15mcomparisoon1Click
+    end
+    object Graphevaluationandscores1: TMenuItem
+      Caption = 'Start DEMIX graph analysis'
+      OnClick = Graphevaluationandscores1Click
     end
     object N56: TMenuItem
       Caption = '-'
@@ -3460,6 +3460,13 @@ object wmdem: Twmdem
       object Download10x10kmblocks1: TMenuItem
         Caption = 'Prep Download 10x10 km blocks (requires source code changes)'
         OnClick = Download10x10kmblocks1Click
+      end
+      object N46: TMenuItem
+        Caption = '-'
+      end
+      object N75: TMenuItem
+        Caption = 'Shift to WGS84 EGM2008'
+        OnClick = N75Click
       end
     end
     object UTMbasedtilescreation1: TMenuItem
@@ -3564,20 +3571,83 @@ object wmdem: Twmdem
     object N15mDTManalysis1: TMenuItem
       Caption = '15m DTM analysis'
       object N15mtestDEMs1: TMenuItem
-        Caption = '15m test DEMs'
+        Caption = 'Landcover, test, reference DEMs'
         OnClick = N15mtestDEMs1Click
+      end
+      object N74: TMenuItem
+        Caption = '-'
+      end
+      object N15mtilestatistics1: TMenuItem
+        Caption = 'Compute Tile statistics'
+        OnClick = N15mtilestatistics1Click
+      end
+      object N40: TMenuItem
+        Caption = 'Merge CSV tile stats'
+        OnClick = N40Click
+      end
+      object N76: TMenuItem
+        Caption = '-'
+      end
+      object Differencedistributionstatistics2: TMenuItem
+        Caption = 'Compute Difference distribution statistics'
+        OnClick = Differencedistributionstatistics2Click
+      end
+      object MixedFUVstatistics1: TMenuItem
+        Caption = 'Compute Mixed FUV statistics'
+        OnClick = MixedFUVstatistics1Click
+      end
+      object CreateallthreeCSVfiles1: TMenuItem
+        Caption = 'Compute Differences plus FUV'
+        OnClick = CreateallthreeCSVfiles1Click
+      end
+      object N39: TMenuItem
+        Caption = '-'
+      end
+      object MergeCSVdifferencedistribution1: TMenuItem
+        Caption = 'Merge CSV difference distribution'
+        OnClick = MergeCSVdifferencedistribution1Click
+      end
+      object MergeCSVFUVstatistics1: TMenuItem
+        Caption = 'Merge CSV FUV statistics'
+        OnClick = MergeCSVFUVstatistics1Click
+      end
+      object Mergeallthree1: TMenuItem
+        Caption = 'Merge differenes and FUV'
+        OnClick = Mergeallthree1Click
+      end
+      object N25: TMenuItem
+        Caption = '-'
+      end
+      object Inventoryreferenceandtestfiles1: TMenuItem
+        Caption = 'Inventory reference and test files'
+        OnClick = Inventoryreferenceandtestfiles1Click
+      end
+      object InventoryCSVfiles1: TMenuItem
+        Caption = 'Inventory CSV files'
+        OnClick = InventoryCSVfiles1Click
+      end
+      object N30: TMenuItem
+        Caption = '-'
       end
       object GED15filedimensions1: TMenuItem
         Caption = 'GED-15 file dimensions'
         OnClick = GED15filedimensions1Click
       end
       object ClipGEED15files1: TMenuItem
-        Caption = 'Clip GEED-15 files'
+        Caption = 'Clip GED-15 files'
         OnClick = ClipGEED15files1Click
       end
       object DeletecorruptedWGSEGMfiles1: TMenuItem
         Caption = 'Delete corrupted WGS-EGM files'
         OnClick = DeletecorruptedWGSEGMfiles1Click
+      end
+      object DeleteGEM15files1: TMenuItem
+        Caption = 'Delete GEM-15 files'
+        OnClick = DeleteGEM15files1Click
+      end
+      object DeleteallTIFFfiles1: TMenuItem
+        Caption = 'Delete all TIFF files'
+        OnClick = DeleteallTIFFfiles1Click
       end
     end
     object N19: TMenuItem
@@ -3731,7 +3801,6 @@ object wmdem: Twmdem
       end
       object CreatefinalDB1: TMenuItem
         Caption = 'Create final difference distribution DB'
-        OnClick = CreatefinalDB1Click
       end
       object SSIM2: TMenuItem
         Caption = '-'
@@ -3947,7 +4016,6 @@ object wmdem: Twmdem
         end
         object DEMIXtilesperareaandcoastalsubset1: TMenuItem
           Caption = 'DEMIX estimated tiles per area and coastal subset'
-          OnClick = DEMIXtilesperareaandcoastalsubset1Click
         end
         object DEMIXtilesineachareaforFULLU120U80andandU101: TMenuItem
           Caption = 'DEMIX tiles in each area for FULL, U120, U80, and and U10'
@@ -3959,19 +4027,6 @@ object wmdem: Twmdem
       end
       object N42: TMenuItem
         Caption = 'Delete computed files for test area'
-        OnClick = N42Click
-      end
-      object N3DEPfileswithtag421121: TMenuItem
-        Caption = '3DEP files with tag 42112'
-      end
-      object MovereferenceDSMs1: TMenuItem
-        Caption = 'Move reference DSMs'
-      end
-      object N46: TMenuItem
-        Caption = '-'
-      end
-      object GetrangesforSSIMhydro1: TMenuItem
-        Caption = 'Get ranges for SSIM hydro'
       end
     end
     object Criteriaranges1: TMenuItem
@@ -3990,6 +4045,10 @@ object wmdem: Twmdem
     end
     object Experimentaltargetsforelimination1: TMenuItem
       Caption = 'Experimental--targets for elimination'
+      object Movesourcedatahardwiredforlocations1: TMenuItem
+        Caption = 'Move source data (hard wired for locations)'
+        OnClick = Movesourcedatahardwiredforlocations1Click
+      end
       object Changemode1: TMenuItem
         Caption = 'Change mode'
         OnClick = Changemode1Click

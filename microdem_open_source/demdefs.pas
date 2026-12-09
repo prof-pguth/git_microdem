@@ -898,6 +898,7 @@ type
       VerticalCSTypeGeoKey,
       UTMZone  : Int16;     {6 degree UTM Zone number, USGS/MGRS standard: 1 = W177, 60 = E177}
       WKTString : ANSIString;
+      MissingValue : int64;
    end;
 
 {$IfDef AllowV1V2V3DEMHeaders}
@@ -2716,8 +2717,7 @@ type
        ASCIIMissingValue : int32;
        EnglishDistanceUnits : tDistanceUnits;
        SaveFanRadiaProfiles : boolean;
-       GeotiffMissingValue,
-       DTEDMissingValue : int16;
+       DTEDMissingValue : int32;
 
        SatMultiBandTrueColor,
        SatMultiBandNormalize : boolean;

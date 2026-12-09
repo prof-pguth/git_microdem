@@ -19,9 +19,10 @@ unit make_grid;
       //$Define CreateAspectMap}
       //{$Define CreateCurvature}
       //{$Define RecordTRI}
-      {$Define RecordGridDiff}
-      {$Define RecordCreateReferenceDEM}
+      //{$Define RecordGridDiff}
+      //{$Define RecordCreateReferenceDEM}
       {$Define RecordMeanAggregate}
+      //{$Define RecordDEMIXResampleFull}
       //{$Define Record3DEPXFull}
       //{$Define RecordMapCreation}
       //{$Define RecordDEMIX_VAt}
@@ -60,6 +61,7 @@ interface
 
    Nevadia_main,
    DEMMapf,
+   BaseMap,
 
    {$IfDef ExPointCloud}
    {$Else}
@@ -141,6 +143,7 @@ function MakeNEneighborGridDifferenceLinearBilinear(CurDEM : integer; OpenMap : 
 function UpsampleDEM(OpenMap : boolean; DEMforTemplate,DEMtoUpscale : integer; FName : PathStr = '') : integer;
 function ReinterpolateLatLongDEM(OpenMap : boolean; DEM : integer; var SpacingArcSec : float32; fName : PathStr = '') : integer;
 function MeanAggregateResampleDEM(OpenMap : boolean; HRDref,DEMtoMatch : integer; ResampleName : PathStr) : integer;
+function ResampleByAveraging(OpenMap : boolean; SourceDEM : integer; SaveName : PathStr = ''; DEMalreadyCreated : integer = 0) : integer;
 
 
 {$IfDef ExExoticMaps}
@@ -210,6 +213,308 @@ uses
     {$I ..\las_lidar\make_grids_from_lidar.inc}
 {$EndIf}
 
+function CreateGridToMatchDEM(NewName : shortstring;  DEM : integer; What : tCreateGrid;  OpenMap : boolean = true; Resolution : byte = FloatingPointDEM;
+   SpacingX : float64 = -99; SpacingY : float64 = -99; DesiredUTMZone : integer = -99; RasterPixelIs : byte = 1) : integer;
+var
+   NewHeader : tDEMheader;
+begin
+   //MapDraw.MapCorners.BoundBoxGeo := MapDraw.GetBoundBoxGeo;
+
+   {$IfDef RecordNewMaps} WriteLineToDebugFile('TMapForm.CreateGridToMatchMap in, Map geo limits: ' + sfBoundBoxToString(MapDraw.MapCorners.BoundBoxGeo,4)); {$EndIf}
+   Result := 0;
+   ZeroDEMHeader(NewHeader, (What = cgUTM) or (What = cgSpecifyUTM) );
+   NewHeader.RasterPixelIsGeoKey1025 := RasterPixelIs;
+   NewHeader.DEMPrecision := Resolution;
+   NewHeader.LatHemi := DEMGlb[DEM].DEMMapProj.LatHemi;
+   NewHeader.VerticalCSTypeGeoKey := DEMGlb[DEM].DEMheader.VerticalCSTypeGeoKey;
+   NewHeader.ElevUnits := DEMGlb[DEM].DEMheader.ElevUnits;
+
+    if (DesiredUTMZone > 0) then begin
+       NewHeader.UTMZone := DesiredUTMZone;
+    end
+    else begin
+       NewHeader.UTMZone := DEMGlb[DEM].DEMheader.UTMZone;
+    end;
+
+    if (What = cgUTM) or (What = cgSpecifyUTM) then begin
+       WGS84DatumConstants.DefineDatumFromUTMZone('WGS84',NewHeader.UTMZone,NewHeader.LatHemi,'CreateGridToMatchMap');
+       //DEMGlb[DEM].DEMBoundBoxUTM;
+      // MapDraw.MapCorners.BoundBoxUTM := MapDraw.GetBoundBoxUTM;
+       {$IfDef RecordNewMaps} WriteLineToDebugFile('Make UTM for  limits: ' +  sfBoundBoxToString(MapDraw.MapCorners.BoundBoxUTM,4)); {$EndIf}
+       if (What = cgSpecifyUTM) then begin
+          PickUTMZone(NewHeader.UTMzone);
+       end;
+        if (SpacingX < 0) then begin
+           NewHeader.DEMxSpacing := MDDef.PreferUTMSpace;
+           ReadDefault('Data spacing (m) for new grid',NewHeader.DEMxSpacing);
+        end
+        else NewHeader.DEMxSpacing := SpacingX;
+        if SpacingY < 0 then NewHeader.DEMySpacing := NewHeader.DEMxSpacing
+        else NewHeader.DEMySpacing := SpacingY;
+        NewHeader.SWCornerX := trunc(DEMGlb[DEM].DEMBoundBoxUTM.XMin / NewHeader.DEMxSpacing) * NewHeader.DEMxSpacing;
+        NewHeader.SWCornerY := trunc(DEMGlb[DEM].DEMBoundBoxUTM.YMin / NewHeader.DEMySpacing) * NewHeader.DEMySpacing;
+        NewHeader.NumCol := round((DEMGlb[DEM].DEMBoundBoxUTM.XMax - DEMGlb[DEM].DEMBoundBoxUTM.XMin) / NewHeader.DEMxSpacing);
+        NewHeader.NumRow := round((DEMGlb[DEM].DEMBoundBoxUTM.YMax - DEMGlb[DEM].DEMBoundBoxUTM.YMin) / NewHeader.DEMySpacing);
+        if (not (NewHeader.NumRow <= MaxElevArraySize) and (NewHeader.NumCol <= DEMDefs.MaxColsInRAM)) then begin
+           MessageToContinue('Grid spacing would require ' + IntToStr(NewHeader.NumCol) + 'x' + IntToStr(NewHeader.NumRow) + '  increase grid spacing or decrease grid extent');
+           exit;
+        end;
+        if (NewName = '') then NewName := 'UTM projection zone ' + IntToStr(NewHeader.UTMzone) + NewHeader.LatHemi;
+    end
+    else if (What = cgLatLong) then begin
+        if (SpacingX < 0) then begin
+           NewHeader.DEMxSpacing := MDDef.PreferArcSecSpace;
+           ReadDefault('Data spacing (arc sec)',NewHeader.DEMxSpacing);
+        end
+        else NewHeader.DEMxSpacing := SpacingX;
+        if SpacingY < 0 then NewHeader.DEMySpacing := NewHeader.DEMxSpacing
+        else NewHeader.DEMySpacing := SpacingY;
+
+        NewHeader.DEMySpacing := NewHeader.DEMySpacing / 3600;
+        NewHeader.DEMxSpacing := NewHeader.DEMxSpacing / 3600;
+        NewHeader.SWCornerX := trunc(DEMGlb[DEM].DEMBoundBoxGeo.xmin / NewHeader.DEMxSpacing) * NewHeader.DEMxSpacing;
+        NewHeader.SWCornerY := trunc(DEMGlb[DEM].DEMBoundBoxGeo.ymin / NewHeader.DEMySpacing) * NewHeader.DEMySpacing;
+        NewHeader.NumCol := round((DEMGlb[DEM].DEMBoundBoxGeo.xmax - NewHeader.SWCornerX) / NewHeader.DEMxSpacing);
+        NewHeader.NumRow := round((DEMGlb[DEM].DEMBoundBoxGeo.ymax - NewHeader.SWCornerY) / NewHeader.DEMySpacing);
+        if not (NewHeader.NumRow <= MaxElevArraySize) and (NewHeader.NumCol <= DEMDefs.MaxColsInRAM) then begin
+           MessageToContinue(ImpGridIncSpace + ' would require ' + IntToStr(NewHeader.NumCol) + 'x' + IntToStr(NewHeader.NumRow));
+           exit;
+        end;
+       if (NewName = '') then NewName := 'geographic_coordinates';
+    end
+    else if (What = cgWKT) then begin
+       Result := 0;
+       MessageToContinue('WKT option not allowed here');
+       exit;
+(*
+       fName := MDDef.WKTLidarProj;
+       Projection := tMapProjection.Create;
+       Projection.InitProjFromWKT(fName);
+       NewHeader.WKTString := Projection.WKTString;
+
+       {$IfDef RecordNewWKT} WriteLineToDebugFile(''); Projection.ProjParamsToDebugFile('Projection initialized'); {$EndIf}
+
+       if (SpacingX < 0) then begin
+          ReadDefault('Data spacing (projected meters) for new grid', MDDef.PreferWKTSpace);
+          NewHeader.DEMxSpacing := MDDef.PreferWKTSpace;
+       end
+       else NewHeader.DEMxSpacing := SpacingX;
+       if (SpacingY < 0) then NewHeader.DEMySpacing := NewHeader.DEMxSpacing
+       else NewHeader.DEMySpacing := SpacingY;
+
+       Perimeter := MapDraw.MapPerimeter;
+       xmin := 99e39;
+       xmax := -99e39;
+       ymin := 99e39;
+       ymax := -99e39;
+       while not GISDB[Perimeter].MyData.eof do begin
+           if GISDB[Perimeter].ValidLatLongFromTable(Lat,Long) then begin
+              Projection.ForwardProjectDegrees(Lat,Long,x,y);
+              {$IfDef RecordNewWKTFull} WriteLineToDebugFile(LatLongDegreeToString(Lat,Long) + RealToString(x,15,2)  + RealToString(y,15,2)); {$EndIf}
+              Petmath.CompareValueToExtremes(x,xmin,xmax);
+              Petmath.CompareValueToExtremes(y,ymin,ymax);
+           end;
+           GISDB[Perimeter].MyData.Next;
+       end;
+       CloseAndNilNumberedDB(Perimeter);
+
+       {$IfDef RecordNewWKT}
+          Projection.InverseProjectDegrees(xmin,ymin,Lat,Long);
+          Projection.ForwardProjectDegrees(Lat,Long,xmin,ymin);
+          WriteLineToDebugFile('SW corner:  ' + LatLongDegreeToString(Lat,Long) + RealToString(xmin,15,2)  + RealToString(ymin,15,2));
+          WriteLineToDebugFile('x range=:  ' + RealToString(xmin,-15,2) + ' to ' + RealToString(xmax,-15,2) + '  yrange=' + RealToString(ymin,-15,2) + ' to '  + RealToString(ymax,-15,2));
+          WriteLineToDebugFile('NewHeader.WKTString=' + NewHeader.WKTString);
+       {$EndIf}
+
+       NewHeader.DEMUsed := WKTDEM;
+       NewHeader.DEMSWCornerX := trunc(xmin / NewHeader.DEMxSpacing) * NewHeader.DEMxSpacing;
+       NewHeader.DEMSWCornerY := trunc(ymin / NewHeader.DEMySpacing) * NewHeader.DEMySpacing;
+       NewHeader.NumCol := round((xmax-xmin) / NewHeader.DEMxSpacing);
+       NewHeader.NumRow := round((ymax-ymin) / NewHeader.DEMxSpacing);
+       Projection.Destroy;
+       if (NewName = '') then NewName := ExtractFileName(fName);
+*)
+    end;
+
+    {$IfDef RecordNewMaps} WriteLineToDebugFile('Variables set DEM size: ' + IntToStr(NewHeader.NumCol) + 'x' + IntToStr(NewHeader.NumRow) + '  ' + NewHeader.WKTString); {$EndIf}
+    CreateOpenAndZeroNewDEM(false,NewHeader,Result,NewName, InitDEMmissing);
+    {$IfDef RecordNewMaps} WriteLineToDebugFile('OpenAndZeroNewDEM done, DEM=' + IntToStr(Result) + '  Projection ' + DEMGlb[Result].DEMMapProjection.GetProjName); {$EndIf}
+
+    if OpenMap then begin
+       DEMGlb[Result].SetupMap(false,MDDef.DefElevMap);
+       {$IfDef RecordNewMaps} WriteLineToDebugFile('TMapForm.CreateGridToMatchMap out ' + DEMGlb[Result].SelectionMap.MapDraw.PrimMapProj.KeyDatumParams); {$EndIf}
+    end;
+   {$IfDef RecordNewMaps} WriteLineToDebugFile('TMapForm.CreateGridToMatchMap out ' + DEMGlb[Result].FullDEMParams); {$EndIf}
+end;
+
+
+
+
+function ResampleByAveraging(OpenMap : boolean; SourceDEM : integer; SaveName : PathStr = ''; DEMalreadyCreated : integer = 0) : integer;
+var
+   Lat,Long,Sum : float64;
+   z : float32;
+   NewAreaName,TStr : shortstring;
+   UTMzone : integer;
+   LatCh : ANSIchar;
+   fName : PathStr;
+   bbp : sfBoundBox;
+
+{$Define TrackMissing}
+
+      procedure GeneralAveraging(DEM : integer);
+      var
+         n,xp,yp,SearchRadiusX,SearchRadiusY,xn,yn,SourceX,SourceY : integer;
+         {$IfDef TrackMissing} nMiss,nGood : int64; {$EndIf}
+      begin
+         SearchRadiusX := round(DEMGlb[DEM].AverageXSpace / DEMGlb[SourceDEM].AverageXSpace) + 5;
+         SearchRadiusY := round(DEMGlb[DEM].AverageYSpace / DEMGlb[SourceDEM].AverageYSpace) + 5;
+         SearchRadiusX := SearchRadiusX div 2;
+         SearchRadiusY := SearchRadiusY div 2;
+         {$IfDef TrackMissing}  nMiss := 0;  nGood := 0; {$EndIf}
+         for xn := 0 to pred(DEMGlb[DEM].DEMHeader.NumCol) do begin
+             for yn := 0 to pred(DEMGlb[DEM].DEMHeader.NumRow) do begin
+                DEMGlb[DEM].DEMGridToLatLongDegree(xn,yn,Lat,Long);
+                DEMGlb[SourceDEM].LatLongDegreeToDEMGridInteger(Lat,Long,xp,yp);
+                Sum := 0;
+                N := 0;
+                if (DEMGlb[DEM].DEMHeader.DEMUsed = ArcSecDEM) then bbp := DEMGlb[DEM].PixelBoundBoxGeo(xn,yn)
+                else bbp := DEMGlb[DEM].PixelBoundBoxUTM(xn,yn);
+                for SourceX := xp-SearchRadiusX to xp+SearchRadiusX do begin
+                   for SourceY := yp-SearchRadiusY to yp+SearchRadiusY do begin
+                      if DEMGlb[SourceDEM].GetElevMetersOnGrid(SourceX,SourceY,z) then begin
+                         if DEMGlb[SourceDEM].PointInLowResPixel(DEM,SourceX,SourceY,Lat,Long,bbp) then begin
+                            Sum := Sum + z;
+                            inc(n);
+                         end;
+                      end;
+                   end;
+                end;
+                if (n > 0) then begin
+                   DEMGlb[DEM].SetGridElevation(xn,yn,Sum/n);
+                   {$IfDef TrackMissing} inc(nGood); {$EndIf}
+                end
+                else begin
+                   DEMGlb[DEM].SetGridMissing(xn,yn);
+                  {$IfDef TrackMissing} inc(nMiss); {$EndIf}
+                end;
+             end;
+         end;
+         DEMGlb[Result].CheckMaxMinElev;
+         {$IfDef TrackMissing}  WriteLineToDebugFile('Aggregated, good point=' + IntToStr(nGood) + ' missing=' + IntToStr(nMiss)); {$EndIf}
+         {$If Defined(RecordDEMIXResampleFull)}  WriteLineToDebugFile('NewMaskMethod out, grid=' + IntToStr(DEM) + '  ' + DEMglb[DEM].KeyParams); {$EndIf}
+      end;
+
+
+      procedure BothUTMAveraging(DEM : integer);
+      var
+         n,xp,yp,SearchRadiusX,SearchRadiusY,xn,yn,SourceX,SourceY : integer;
+         xutm,yutm,xf,yf : float64;
+         Inbounds : boolean;
+         {$IfDef TrackMissing} nMiss,nGood : int64; {$EndIf}
+      begin
+         SearchRadiusX := round(DEMGlb[DEM].AverageXSpace / DEMGlb[SourceDEM].AverageXSpace);
+         SearchRadiusY := round(DEMGlb[DEM].AverageYSpace / DEMGlb[SourceDEM].AverageYSpace);
+         SearchRadiusX := SearchRadiusX div 2;
+         SearchRadiusY := SearchRadiusY div 2;
+         {$IfDef TrackMissing}  nMiss := 0;  nGood := 0; {$EndIf}
+         for xn := 0 to pred(DEMGlb[DEM].DEMHeader.NumCol) do begin
+             for yn := 0 to pred(DEMGlb[DEM].DEMHeader.NumRow) do begin
+                DEMGlb[DEM].DEMGridToUTM(xn,yn,xutm,yutm);
+                DEMGlb[SourceDEM].UTMToDEMGrid(xutm,yutm,xf,yf,InBounds);
+                if Inbounds then begin
+
+                   Sum := 0;
+                   N := 0;
+                   xp := round(xf);
+                   yp := round(yf);
+                   if (DEMGlb[DEM].DEMHeader.DEMUsed = ArcSecDEM) then bbp := DEMGlb[DEM].PixelBoundBoxGeo(xn,yn)
+                   else bbp := DEMGlb[DEM].PixelBoundBoxUTM(xn,yn);
+
+                   for SourceX := xp-SearchRadiusX to xp+SearchRadiusX do begin
+                      for SourceY := yp-SearchRadiusY to yp+SearchRadiusY do begin
+                         if DEMGlb[SourceDEM].GetElevMetersOnGrid(SourceX,SourceY,z) then begin
+                            Sum := Sum + z;
+                            inc(n);
+                         end;
+                      end;
+                   end;
+                   if (n > 0) then begin
+                      DEMGlb[DEM].SetGridElevation(xn,yn,Sum/n);
+                      {$IfDef TrackMissing} inc(nGood); {$EndIf}
+                   end
+                   else begin
+                      DEMGlb[DEM].SetGridMissing(xn,yn);
+                     {$IfDef TrackMissing} inc(nMiss); {$EndIf}
+                   end;
+                end;
+             end;
+         end;
+         DEMGlb[DEM].CheckMaxMinElev;
+         {$IfDef TrackMissing}  WriteLineToDebugFile('Aggregated, good point=' + IntToStr(nGood) + ' missing=' + IntToStr(nMiss)); {$EndIf}
+         {$If Defined(RecordDEMIXResampleFull)}  WriteLineToDebugFile('NewMaskMethod out, grid=' + IntToStr(DEM) + '  ' + DEMglb[DEM].KeyParams); {$EndIf}
+      end;
+
+
+begin {ResampleByAveraging}
+with DEMGlb[SourceDEM] do begin
+   {$If Defined(RecordDEMIXResampleFull)} WriteLineToDebugFile('tDEMDataSet.ResampleByAveraging in from, ' + AreaName + '  ' + KeyParams); {$EndIf}
+    UTMzone := DEMMapProj.projUTMZone;
+    LatCh := DEMMapProj.LatHemi;
+    WGS84DatumConstants.DefineDatumFromUTMZone('WGS84',UTMZone,LatCh,'');
+    if (SaveName <> '') then fName := ExtractFileNameNoExt(SaveName);
+    ShowHourglassCursor;
+    if ValidDEM(DEMalreadyCreated) then begin //this is the preferred method
+       Result := DEMalreadyCreated;
+       Tstr := 'existing';
+    end
+    else begin //avoid this method if possible
+       if (MDDef.LidarGridProjection = UTMBasedDEM) then begin
+          if (fName = '') then fName := AreaName + '_utm_resample';
+          Result := CreateGridToMatchDEM(fName,SourceDEM,cgUTM,false,FloatingPointDEM,MDDef.DefLidarXGridSize,MDDef.DefLidarYGridSize,UTMZone,MDDef.LasDEMPixelIs);
+       end
+       else if (MDDef.LidarGridProjection = ArcSecDEM) then begin
+          if (fName = '') then fName := AreaName + '_geo_resample';
+          Result := CreateGridToMatchDEM(fName,SourceDEM,cgLatLong,false,FloatingPointDEM,MDDef.DefLidarGeoGridSizeX,MDDef.DefLidarGeoGridSizeY,UTMZone,MDDef.LasDEMPixelIs);
+       end;
+       TStr := 'new';
+    end;
+    {$If Defined(RecordDEMIXResampleFull)} WriteLineToDebugFile('tDEMDataSet.ResampleByAveraging ' + TStr + ' grid=' + IntToStr(Result) + '  ' + DEMglb[Result].KeyParams); {$EndIf}
+    DEMGlb[Result].SetEntireGridToConstant(0);
+    DEMGlb[Result].DEMHeader.WKTstring := '';
+
+   if (SaveName = '') then NewAreaName := AreaName
+   else NewAreaName := ExtractFileNameNoExt(SaveName);
+   {$If Defined(RecordDEMIXResampleFull)}
+      WriteLineToDebugFile('ResampleByAveraging, Source grid=' + IntToStr(SourceDEM) + ' ' + DEMglb[SourceDEM].KeyParams + DEMglb[SourceDEM].DEM_bb_proj);
+      WriteLineToDebugFile('ResampleByAveraging in, Aggreg grid=' + IntToStr(Result) + ' ' + DEMglb[Result].KeyParams + DEMglb[Result].DEM_bb_proj);
+   {$EndIf}
+   if (DEMglb[SourceDEM].DEMHeader.DEMUsed = UTMbasedDEM) and (DEMglb[Result].DEMHeader.DEMUsed = UTMbasedDEM) then begin
+      BothUTMAveraging(Result);
+   end
+   else begin
+      GeneralAveraging(Result);
+   end;
+
+   if (SaveName <> '') then begin
+      {$If Defined(RecordDEMIXResampleFull)} WriteLineToDebugFile('ResampleByAveraging call save, new grid=' + IntToStr(Result) + '  ' + DEMglb[Result].KeyParams); {$EndIf}
+      DEMGlb[Result].SavePartOfDEMWithDataGeotiff(SaveName);
+      TStr := ' saved=' + SaveName;
+   end
+   else begin
+      TStr := '';
+   end;
+   {$If Defined(RecordDEMIXResampleFull)} WriteLineToDebugFile('tDEMDataSet.ResampleByAveraging out, new grid=' + IntToStr(Result) +  TStr + '  ' + DEMglb[Result].KeyParams); {$EndIf}
+   if OpenMap then begin
+      {$If Defined(RecordDEMIXResampleFull)} WriteLineToDebugFile('tDEMDataSet.ResampleByAveraging call SetUpMap'); {$EndIf}
+      DEMGlb[Result].SetupMap(false,MDDef.DefElevMap);
+      DEMGlb[Result].SelectionMap.Caption := DEMGlb[Result].AreaName;
+   end;
+   ShowDefaultCursor;
+end;
+end {ResampleByAveraging};
+
+
 
 function MeanAggregateResampleDEM(OpenMap : boolean; HRDref,DEMtoMatch : integer; ResampleName : PathStr) : integer;
 //aggregate the HRDref using geometry of the DEMtoMatch
@@ -219,23 +524,20 @@ var
 begin
    {$IfDef RecordMeanAggregate}
       WriteLineToDebugFile('MeanAggregateResampleDEM');
-      WriteLineToDebugFile('   HRDdef: ' + DEMglb[HRDref].AreaName + '  ' + DEMglb[HRDref].KeyParams);
-      WriteLineToDebugFile('   Match:  ' + DEMglb[DEMtoMatch].AreaName + '  ' + DEMglb[DEMtoMatch].KeyParams);
+      WriteLineToDebugFile('   HRDdef: ' + IntToStr(HRDref) + ' ' + DEMglb[HRDref].AreaName + ' ' + DEMglb[HRDref].KeyParams + DEMglb[HRDref].DEM_bb_proj);
+      WriteLineToDebugFile('   Match:  ' + IntToStr(DEMtoMatch) + ' ' +DEMglb[DEMtoMatch].AreaName + '  ' + DEMglb[DEMtoMatch].KeyParams + DEMglb[DEMtoMatch].DEM_bb_proj);
+   {$EndIf}
+   {$IfDef TrackMissing}
+      WriteLineToDebugFile('MeanAggregateResampleDEM');
+      WriteLineToDebugFile('   HRDdef missing value=' + IntToStr(DEMglb[HRDref].DEMHeader.MissingValue));
+      WriteLineToDebugFile('   Match missing value=' + IntToStr(DEMglb[DEMtoMatch].DEMHeader.MissingValue));
    {$EndIf}
 
    wmDEM.SetPanelText(3,'Aggregate ' + IntToStr(DEMtoMatch) + ' ' + DEMGlb[DEMtoMatch].AreaName,true);
    {$IfDef RecordCreateReferenceDEM} WriteLineToDebugFile(DEMGlb[HRDref].AreaName + '  aggregated as ' + ResampleName); {$EndIf}
-   //insure floating point (e.g. for ALOS)
-   if (DEMGlb[DEMtoMatch].DEMHeader.DEMPrecision = FloatingPointDEM) then NewMatch := DEMtoMatch
-   else NewMatch := DEMGlb[DEMtoMatch].ResaveNewElevationPrecision(fcSaveFloatingPoint);
-
-   Result := DEMGlb[DEMtoMatch].CloneAndOpenGridSetMissing(FloatingPointDEM,ExtractFileNameNoExt(ResampleName),DEMGlb[DEMtoMatch].DEMheader.ElevUnits);  //,false,1);
-
-   //mean aggregate the new DEM
-   Result := DEMGlb[HRDref].ResampleByAveraging(OpenMap,ResampleName,NewMatch);
-   {$IfDef RecordMeanAggregate}
-      WriteLineToDebugFile('  Resample:  ' + DEMglb[Result].AreaName + '  ' + DEMglb[Result].KeyParams);
-   {$EndIf}
+   NewMatch := DEMGlb[DEMtoMatch].CloneAndOpenGridSetMissing(FloatingPointDEM,ExtractFileNameNoExt(ResampleName),DEMGlb[DEMtoMatch].DEMheader.ElevUnits);
+   Result := ResampleByAveraging(OpenMap,HRDref,ResampleName,NewMatch);   //mean aggregate the new DEM
+   {$IfDef RecordMeanAggregate} WriteLineToDebugFile('MeanAggregateResampleDEM Resample:  ' + DEMglb[Result].AreaName + '  ' + DEMglb[Result].KeyParams); {$EndIf}
 end;
 
 
@@ -408,7 +710,7 @@ begin
    Result := DEMglb[DEM].SelectionMap.CreateGridToMatchMap(cgLatLong,false,FloatingPointDEM,SpacingArcSec,SpacingArcSec,MDdef.DefaultUTMZone,PixelIsPoint);
    DEMGlb[Result].DEMheader.VerticalCSTypeGeoKey := DEMGlb[DEM].DEMheader.VerticalCSTypeGeoKey;
    DEMGlb[Result].DEMheader.ElevUnits := DEMGlb[DEM].DEMheader.ElevUnits;
-   DEMGlb[Result].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[Result].FullDEMGridLimits,DEM,hfEverything);
+   DEMGlb[Result].FillHolesSelectedBoxFromReferenceDEM(DEM,hfEverything);
    if (fName = '') then DEMGlb[Result].AreaName := DEMGlb[DEM].AreaName + '_geo_reint_' + RealToString(SpacingArcSec,-8,-2)
    else begin
       DEMGlb[Result].AreaName := ExtractFileNameNoExt(fName);
@@ -429,7 +731,7 @@ begin
    DEMGlb[DEMforTemplate].SaveAsGeotiff(fName);
    Result := OpenNewDEM(fName,false,'');
    DEMGlb[Result].SetEntireGridMissing;
-   DEMGlb[Result].FillHolesSelectedBoxFromReferenceDEM(DEMGlb[Result].FullDEMGridLimits,DEMtoUpscale,hfEverything);
+   DEMGlb[Result].FillHolesSelectedBoxFromReferenceDEM(DEMtoUpscale,hfEverything);
    DEMGlb[Result].DEMheader.ElevUnits := DEMGlb[DEMtoUpscale].DEMheader.ElevUnits;
    if OpenMap then CreateDEMSelectionMap(Result,true,MDDef.DefElevsPercentile,mtDEMBlank);
 end;
@@ -781,7 +1083,7 @@ end;
           MDdef.DefLidarGeoGridSizeY := ygridsize;
           MDDef.LasDEMPixelIs := PixelIs;
           {$If Defined(Record3DEPXFull)} WriteLineToDebugFile('CreateOneRefDEM, ' + fName); {$EndIf}
-          Result := DEMGlb[DEM].ResampleByAveraging(OpenMap,fName);
+          Result := ResampleByAveraging(OpenMap,DEM,fName);
           {$If Defined(Record3DEPXFull)} WriteLineToDebugFile('ResampleForDEMIXOneSecDEMs, new DEM=' + IntToStr(Result)); {$EndIf}
           {$If Defined(TrackDEMCorners)} DEMGlb[Result].WriteDEMCornersToDebugFile('ResampleForDEMIXOneSecDEMs, new DEM=' + IntToStr(Result)); {$EndIf}
        end;
@@ -799,7 +1101,7 @@ end;
           MDdef.DefLidarYGridSize := ygridsize;
           MDDef.LasDEMPixelIs := PixelIs;
           {$If Defined(Record3DEPXFull)} WriteLineToDebugFile('CreateOneRefDEM, ' + fName); {$EndIf}
-          Result := DEMGlb[DEM].ResampleByAveraging(OpenMap,fName);
+          Result := ResampleByAveraging(OpenMap,DEM,fName);
           {$If Defined(Record3DEPXFull)} WriteLineToDebugFile('ResampleForDEMIXOneSecDEMs, new DEM=' + IntToStr(Result)); {$EndIf}
           {$If Defined(TrackDEMCorners)} DEMGlb[Result].WriteDEMCornersToDebugFile('ResampleForDEMIXOneSecDEMs, new DEM=' + IntToStr(Result)); {$EndIf}
        end;
@@ -1734,8 +2036,8 @@ procedure MomentsGridStrip(CompLimits : tGridLimits; What : char; GridInc,XBoxGr
 var
    x,y,CountInStrips : integer;
    Limits : tGridLimits;
-   SlopeDeg,SlopeCurvature,PlanCurvature,crossc,MaxCurve,MinCurve,
-   Upward,Downward : float64;
+   //SlopeDeg,SlopeCurvature,PlanCurvature,crossc,//MaxCurve,MinCurve,
+   //Upward,Downward : float64;
    MaxBox,MaxDir,
    MaxOrg,ElevStdDev,PCLower, zr,zsummit,zbase,Dropoff,GeoRelief,AvgElev,Elev_relief,Relief,TPI : float32;
    MomentVar : tMomentVar;
@@ -1831,7 +2133,7 @@ begin
           end
           else begin
              if What = 'e' then MomentVar := DEMGlb[CurDEM].ElevationMoments(Limits)
-             else if What = 's' then DEMGlb[CurDEM].SlopeMoments(Limits,MomentVar);
+             else if What = 's' then MomentVar := DEMGlb[CurDEM].SlopeMoments(Limits);
              if (MomentVar.NPts > 3) then  begin
                 PostResults(DEMs[1],x,y,GridInc,MomentVar.mean);
                 PostResults(DEMs[2],x,y,GridInc,MomentVar.std_dev);
@@ -2595,7 +2897,7 @@ var
    Col,Row : integer;
    GridLimits : tGridLimits;
    znw,zw,zsw,zn,z,zs,zne,ze,zse,FactorDiag,FactorNS,FactorEW : float32;
-   TStr : shortstring;
+   //TStr : shortstring;
 begin
     {$IfDef RecordTimeGridCreate} Stopwatch1 := TStopwatch.StartNew; {$EndIf}
     ShowHourglassCursor;

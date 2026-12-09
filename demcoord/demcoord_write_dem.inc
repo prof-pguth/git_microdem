@@ -81,8 +81,10 @@ var
    NewDEM : integer;
 begin
    tName := MDTempDir + 'temp_' + AreaName + '.dem';
+   {$If Defined(SavePartDEM)} WriteLineToDebugFile('SavePartOfDEMWithDataGeotiff in,  DEM=' + IntToStr(ThisDEM) + ' ' + AreaName + ' ' + KeyParams); {$EndIf}
    SavePartOfDEMWithData(tName);
    NewDEM := OpenNewDEM(tName,false);
+   {$If Defined(SavePartDEM)} WriteLineToDebugFile('SavePartOfDEMWithDataGeotiff in,  NewDEM=' + IntToStr(ThisDEM) + ' ' + AreaName + ' ' + KeyParams); {$EndIf}
    DEMGlb[NewDEM].SaveAsGeotiff(FileName);
    CloseSingleDEM(NewDEM);
 end;
@@ -92,9 +94,9 @@ var
    Limits : tGridLimits;
 begin
    Limits := FullDEMGridLimits;
-   {$If Defined(SavePartDEM)} WriteLineToDebugFile(AreaName + ' tDEMDataSet.SavePartOfDEMWithData full ' + GridLimitsToString(Limits)); {$EndIf}
+   {$If Defined(SavePartDEM)} WriteLineToDebugFile('DEM=' + IntToStr(ThisDEM) + ' ' + AreaName + ' tDEMDataSet.SavePartOfDEMWithData full ' + GridLimitsToString(Limits)); {$EndIf}
    FilledGridBox(Limits);
-   {$If Defined(SavePartDEM)} WriteLineToDebugFile(AreaName + ' with data ' + GridLimitsToString(Limits)); {$EndIf}
+   {$If Defined(SavePartDEM)} WriteLineToDebugFile('DEM=' + IntToStr(ThisDEM) + ' ' + AreaName + ' with data ' + GridLimitsToString(Limits)); {$EndIf}
    WriteNewFormatDEMwithLimits(Limits,FileName);
 end;
 
@@ -149,6 +151,7 @@ procedure tDEMDataSet.WriteNewFormatDEMwithLimits(Limits : tGridLimits; FileName
                    'h_datum=' + NewHeadRecs.h_DatumCode + #13 +
                    'VertCSType=' + IntToStr(NewHeadRecs.VerticalCSTypeGeoKey) + #13 +
                    'pixel_is=' + IntToStr(NewHeadRecs.RasterPixelIsGeoKey1025) + #13 +
+                   'missing=' + IntToStr(NewHeadRecs.MissingValue) + #13 +
                    'wkt=' + NewHeadRecs.wktString + #13;
           if (DEMMapProj.GeoKeys.Code3075 <> 0) then begin
              Result := Result + '3075=' + IntToStr(DEMMapProj.GeoKeys.Code3075) + #13;
@@ -274,7 +277,7 @@ end {procedure tDEMDataSet.WriteNewFormatDEMwithLimits};
       TiffFile.Write(Value,2);
    end;
 
-   procedure StreamFieldEntry(var TIFFFile : TBufferedFileStream; Tag,TypeField : word; Length,Offset : LongInt);
+   procedure StreamFieldEntry(var TIFFFile : TBufferedFileStream; Tag,TypeField : word; Length,Offset : LongInt); inline;
    begin
       StreamWord(TIFFFile,Tag);
       StreamWord(TIFFFile,TypeField);
@@ -283,7 +286,7 @@ end {procedure tDEMDataSet.WriteNewFormatDEMwithLimits};
       //{$IfDef GeotiffSave} WriteLineToDebugFile('tag=' + IntegerToString(Tag,5) + '  type=' + TiffTypeName(TypeField) + '  Length=' + IntegerToString(Length,4) + '  Value=' + IntToStr(Offset)); {$EndIf}
    end;
 
-   procedure StreamWordFieldEntry(var TIFFFile : TBufferedFileStream; Tag,TypeField,Length,Offset : word);
+   procedure StreamWordFieldEntry(var TIFFFile : TBufferedFileStream; Tag,TypeField,Length,Offset : word); inline;
    begin
       StreamWord(TIFFFile,Tag);
       StreamWord(TIFFFile,TypeField);
@@ -292,7 +295,7 @@ end {procedure tDEMDataSet.WriteNewFormatDEMwithLimits};
       //{$IfDef GeotiffSave} WriteLineToDebugFile('tag=' + IntegerToString(Tag,5) + '  type=' + TiffTypeName(TypeField) + '  Length=' + IntegerToString(Length,4) + '  Value=' + IntToStr(Offset)); {$EndIf}
    end;
 
-   procedure StreamFieldEntryIncrementOffset(var TIFFFile : TBufferedFileStream; Tag,TypeField : word; Length : longint; var Offset : LongInt);
+   procedure StreamFieldEntryIncrementOffset(var TIFFFile : TBufferedFileStream; Tag,TypeField : word; Length : longint; var Offset : LongInt); inline;
    begin
       StreamWord(TIFFFile,Tag);
       StreamWord(TIFFFile,TypeField);
@@ -314,7 +317,6 @@ end;
 procedure tDEMDataSet.SaveAsGeotiffWithAffine(AffineMatrix : tAffineMatrix;  AddAffine : boolean; SaveName : PathStr = '');
 //procedure tDEMDataSet.SaveAsGeotiff(SaveName : PathStr = ''; AddAffine : false; AffineMatrix : tAffineMatrix);
 var
-   missing : double;
    WField : word;
    ASCIIsize : int32;
    Offset,NumEnt, SF,MissingSize,WidthImage,HeightImage,BytesPer,RowBytes,GeokeyEntries : int32;
@@ -323,38 +325,48 @@ var
    TIFFFile : TBufferedFileStream;
    MissingStr,AsciiStr : ShortString;
 
+//{$Define TrackMissing}
+//{$Define GeotiffSaveFull}
 
          procedure WriteTheDEM;
-         //we are writing from the top left down, using default and not setting tag 274
+         //writing from the top left down, using default and not setting tag 274
          var
             LongRun  : ^tByteRow;
             zees     : ^tIntRow;
             FloatRow : ^tFloatRow;
             x,y : integer;
             z : float32;
+            {$IfDef TrackMissing} nMiss,nGood : int64; {$EndIf}
          begin
+            {$IfDef TrackMissing} nMiss := 0;  nGood := 0; {$EndIf}
             if ShowDEMReadingProgress then StartProgress('Save ' + ExtractFileName(SaveName));
-            if TiffHeader.BitsPerSample = 8 then New(LongRun)
-            else if TiffHeader.BitsPerSample = 16 then new(zees)
+            if (TiffHeader.BitsPerSample = 8) then New(LongRun)
+            else if (TiffHeader.BitsPerSample = 16) then new(zees)
             else New(FloatRow);
             for y := pred(DEMheader.NumRow) downto 0 do begin
                if (TiffHeader.BitsPerSample = 32) then begin
                   for x := 0 to pred(DEMheader.NumCol) do begin
-                     if GetElevMeters(x,y,z) then FloatRow^[x] := z
-                     else FloatRow^[x] := MDDef.GeotiffMissingValue;
+                     if GetElevMetersOnGrid(x,y,z) then begin
+                        FloatRow^[x] := z;
+                        {$IfDef TrackMissing} Inc(nGood); {$EndIf}
+                     end
+                     else begin
+                        FloatRow^[x] := DEMheader.MissingValue;
+                        {$IfDef TrackMissing} inc(nMiss); {$EndIf}
+                     end;
                   end;
                   TiffFile.Write(FloatRow^[0],RowBytes);
                end
                else if (TiffHeader.BitsPerSample = 16) then begin
                   for x := 0 to pred(DEMheader.NumCol) do begin
-                     if GetElevMeters(x,y,z) then zees^[x] := round(z)
-                     else zees^[x] := MDDef.GeotiffMissingValue;
+                     if GetElevMetersOnGrid(x,y,z) then zees^[x] := round(z)
+                     else zees^[x] := DEMheader.MissingValue;
                   end;
                  TiffFile.Write(zees^[0],RowBytes);
                end
                else if (TiffHeader.BitsPerSample = 8) then begin
                   for x := 0 to pred(DEMheader.NumCol) do begin
-                     if GetElevMeters(x,y,z) then LongRun^[x] := ValidByteRange(round(z))
+                     if GetElevMetersOnGrid(x,y,z) then LongRun^[x] := ValidByteRange(round(z))
                      else LongRun^[x] := 255;
                   end;
                   TiffFile.Write(LongRun^[0],RowBytes);
@@ -364,6 +376,7 @@ var
             if (TiffHeader.BitsPerSample = 8) then Dispose(LongRun)
             else if (TiffHeader.BitsPerSample = 16) then Dispose(zees)
             else Dispose(FloatRow);
+            {$IfDef TrackMissing}  WriteLineToDebugFile('Written to geotiff, good pts=' + IntToStr(nGood) + ' missing pts=' + IntToStr(nMiss)); {$EndIf}
             if ShowDEMReadingProgress then EndProgress;
          end;
 
@@ -379,8 +392,9 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
       else SaveName := areaName + '.tif';
       if not GetFileNameDefaultExt('GEOTIFF name','GEOTIFF|*.tif',SaveName) then exit;
    end;
-   {$IfDef GeotiffSave} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff in, ' + SaveName); {$EndIf}
-   HeavyDutyProcessing := true;
+   {$If Defined(GeotiffSave) or Defined(TrackMissing)}
+      WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff in, grid=' + IntToStr(ThisDEM) + '  ' + SaveName + '  ' + KeyParams + ' missing value=' + IntToStr(DEMheader.MissingValue));
+   {$EndIf}
    ShowHourglassCursor;
 
    case DEMheader.DEMPrecision of
@@ -397,37 +411,35 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
    end;
 
     NumEnt := 18;
+(*
    {$IfDef ExludeWriteSminSmax}
       NumEnt := NumEnt - 2;
    {$EndIf}
    {$IfDef ExcludeWriteMissing}
       NumEnt := NumEnt - 1;
    {$EndIf}
+*)
+   {$IfDef GeotiffSaveFull} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff setup done'); {$EndIf}
 
-   {$IfDef GeotiffSave} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff setup done'); {$EndIf}
-
-   GeoKeyEntries := 6;  //changed from 5 4/9/2023, to record vertical datum
+   GeoKeyEntries := 6;
    WidthImage := DEMheader.NumCol;
    HeightImage := DEMheader.NumRow;
    BytesPer := TiffHeader.BitsPerSample div 8;
    RowBytes := BytesPer * WidthImage;
-   {$IfDef GeotiffSave} WriteLineToDebugFile('width=' + IntToStr(WidthImage) + ' height=' + IntToStr(HeightImage) + '  bp='  + IntToStr(BytesPer)); {$EndIf}
+   {$IfDef GeotiffSaveFull} WriteLineToDebugFile('width=' + IntToStr(WidthImage) + ' height=' + IntToStr(HeightImage) + '  bp='  + IntToStr(BytesPer) + '  RowBytes='  + IntToStr(RowBytes)); {$EndIf}
    TiffHeader.StripByteCounts := WidthImage * HeightImage * BytesPer;
-   {$IfDef GeotiffSave} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff did strip byte counts'); {$EndIf}
+   {$IfDef GeotiffSaveFull} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff did strip byte counts'); {$EndIf}
 
    if (DEMheader.DEMUsed = UTMbasedDEM) then AsciiStr := ' UTM|'
    else AsciiStr := ' Geographic (Lat/Lon)|Units = dd|OK';
    AsciiStr := MapFromMICRODEMstr + AsciiStr + '|mdz=' + IntToStr(ord(DEMheader.ElevUnits)) + '/' + ElevUnitsAre(DEMheader.ElevUnits) + #0;
    ASCIIsize := length(AsciiStr);
 
-   MissingStr := RealToString(MDDef.GeotiffMissingValue,-12,-2) + #0;
+   MissingStr := RealToString(DEMheader.MissingValue,-12,-2) + #0;
    MissingSize := Length(MissingStr);
 
    if (DEMheader.DEMUsed = UTMbasedDEM) or ((DEMMapProj <> Nil) and (DEMMapProj.PName = UK_OS)) then wfield := 1
    else wField := 2;
-   if (DEMheader.DEMPrecision = ByteDEM) then Missing := 255
-   else Missing := MDDef.GeotiffMissingValue;
-
    TiffHeader.StripOffsets := NumEnt*12 + 8 {TIFF version plus first offset} + 2 {NumFields} + 4 {0 ending offset};
    TiffFile := TBufferedFileStream.Create(SaveName, fmCreate);
 
@@ -451,13 +463,13 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
    StreamFieldEntry(TIFFFile,284,3,1,1);                            //10  {PlanarConfiguration}
    StreamFieldEntry(TIFFFile,339,3,1,SF);                           //11
 
-   {$IfDef GeotiffSave} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff before smax/smin'); {$EndIf}
+   {$IfDef GeotiffSaveFull} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff before smax/smin'); {$EndIf}
 
-   {$IfDef ExcludeWriteSminSmax}
-   {$Else}
+   //{$IfDef ExcludeWriteSminSmax}
+   //{$Else}
       StreamFieldEntryIncrementOffset(TIFFFile,340,12,1,Offset);        //12
       StreamFieldEntryIncrementOffset(TIFFFile,341,12,1,Offset);        //13
-   {$EndIf}
+   //{$EndIf}
 
    {start Geotiff entries}
    StreamFieldEntryIncrementOffset(TIFFFile,33550,12,3,Offset);     //14     scale x,y,z
@@ -465,17 +477,17 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
    StreamFieldEntryIncrementOffset(TIFFFile,34735,3,4*GeoKeyEntries,Offset);  //16    Geotiff GeoKeyDirectoryOffset
    StreamFieldEntryIncrementOffset(TIFFFile,34737,2,ASCIIsize,Offset);  //17
 
-   {$IfDef ExcludeWriteMissing}
-   {$Else}
+   //{$IfDef ExcludeWriteMissing}
+   //{$Else}
       StreamFieldEntryIncrementOffset(TIFFFile,42113,2,MissingSize,Offset);       //18   Missing Data
-   {$EndIf}
+   //{$EndIf}
    {end Geotiff}
 
    StreamLongInt(TIFFFile,0); //0 offset marking end
 
-   //{$IfDef GeotiffSave} WriteLineToDebugFile('starting DEM write, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
+   {$IfDef GeotiffSaveFilePos} WriteLineToDebugFile('starting DEM write, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
    WriteTheDEM;
-   //{$IfDef GeotiffSave} WriteLineToDebugFile('done DEM write, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
+   {$IfDef GeotiffSaveFilePos} WriteLineToDebugFile('done DEM write, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
 
    {$IfDef ExcludeWriteSminSmax}
    {$Else}
@@ -483,12 +495,12 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
       BlockWriteDouble(DEMheader.MaxElev);  //341
    {$EndIf}
 
-   //{$IfDef GeotiffSave} WriteLineToDebugFile('start 33550, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
+   {$IfDef GeotiffSaveFilePos} WriteLineToDebugFile('start 33550, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
    BlockWriteDouble(DEMheader.DEMxSpacing);
    BlockWriteDouble(DEMheader.DEMySpacing);
    BlockWriteDouble(0);
 
-  // {$IfDef GeotiffSave} WriteLineToDebugFile('start 33922, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
+   {$IfDef GeotiffSaveFilePos} WriteLineToDebugFile('start 33922, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
    {$IfDef GeotiffCorner} WriteLineToDebugFile('Write DEM,  NW cornerX=' + RealToString(DEMheader.DEMSWCornerX,-18,-6) + '  NW cornerY=' + RealToString(DEMheader.DEMSWCornerY + DEMheader.NumRow * DEMheader.DEMySpacing,-18,-6)); {$EndIf}
    if AddAffine then begin
        BlockWriteDouble(AffineMatrix.XOrigin);
@@ -507,7 +519,7 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
        BlockWriteDouble(0);
    end;
 
-   //{$IfDef GeotiffSave} WriteLineToDebugFile('start 34735 Geotiff keys, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
+   {$IfDef GeotiffSaveFilePos} WriteLineToDebugFile('start 34735 Geotiff keys, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
    StreamWordFieldEntry(TIFFFile,1,1,0,pred(GeoKeyEntries));
    StreamWordFieldEntry(TIFFFile,1024,0,1,wField);  {1 is for projection coords, 2 for Lat/long}
    StreamWordFieldEntry(TIFFFile,1025,0,1,DEMheader.RasterPixelIsGeoKey1025); {1=RasterPixelIsArea, 2=RasterPixelIsPoint}
@@ -527,17 +539,15 @@ begin {procedure tDEMDataSet.SaveAsGeotiffWithAffine}
 
    TiffFile.Write(AsciiStr[1],ASCIIsize);
 
-   {$IfDef  ExcludeWriteMissing}
+   {$IfDef ExcludeWriteMissing}
    {$Else}
       TiffFile.Write(MissingStr[1],MissingSize);
    {$EndIf}
 
-   //{$IfDef GeotiffSave} WriteLineToDebugFile('all done, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
+   {$IfDef GeotiffSaveFilePos} WriteLineToDebugFile('all done, filepos=' + IntToStr(FilePos(TiffFile))); {$EndIf}
    TiffFile.Free;
    DEMstatus := dsSaved;
-   HeavyDutyProcessing := false;
    ShowDefaultCursor;
-
    {$IfDef GeotiffSave} WriteLineToDebugFile('tDEMDataSet.SaveAsGeotiff out'); {$EndIf}
 end {procedure tDEMDataSet.SaveAsGeotiffWithAffine};
 

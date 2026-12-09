@@ -631,7 +631,7 @@ var
              if FileExists(InName) and FileExists(dbName) then begin
                 GridName := OutFolder + ExtractFileNameNoExt(dbName) + '.tif';
                 if ((not FileExists(GridName)) or Overwrite) then begin
-                   if (IsDEMaDSMorDTM(InName) = DEMisDSM) then begin
+                   if (IdentifyDEMIXtileAsDTMorDSM(InName) = 'DSM') then begin
                       File2Trash(InName);
                    end
                    else begin
@@ -700,7 +700,7 @@ var
              wmdem.SetPanelText(2, 'DEM: ' + IntToStr(succ(i)) + '/' + IntToStr(TheFiles.Count) + ' ' + AreaName,true);
              InName := TheFiles.Strings[i];
              OutName := OutFolder + 'saga_channels_' + ExtractFileNameNoExt(InName) + '.shp';
-             if (IsDEMaDSMorDTM(InName) = DEMisDTM) then begin
+             if (IdentifyDEMIXtileAsDTMorDSM(InName) = 'DTM') then begin
                 if (not FileExists(OutName)) or Overwrite then begin
                    SagaChannelShapefile(InName,OutName);
                    CleanUpTempDirectory(false);
@@ -756,7 +756,7 @@ var
             for i := 0 to pred(TheFiles.Count) do begin
                 wmdem.SetPanelText(1, 'DEM: ' + IntToStr(succ(i)) + '/' + IntToStr(TheFiles.Count),true);
                 InName := TheFiles.Strings[i];
-                if (IsDEMaDSMorDTM(InName) = DEMisDTM) then begin
+                if (IdentifyDEMIXtileAsDTMorDSM(InName) = 'DTM') then begin
                    OutName := OutFolder + 'saga_sinks_removed_' + ExtractFileNameNoExt(InName) + '.tif';
                    if (not FileExists(OutName)) or Overwrite then begin
                       SagaSinkRemoval(InName,OutName);

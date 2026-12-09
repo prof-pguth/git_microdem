@@ -20,8 +20,10 @@
 
 {$WEAKLINKRTTI ON}
 
+//{$Define DEM15mShortCut}
 
-//{$Define July15Issue}    //internal error that was very hard to track down; it went away, but returned late August
+//{$Define FullDEM15mDebug}
+//{$Define TrackMissingData}
 
 //{$Define ExFMX3D}
 //{$Define ExPointCloud}
@@ -31,28 +33,6 @@
 {$Define ExcludeDirtAirShots}
 {$Define ExIceSat}
 {$Define ExRVT}
-
-//{$Define ExVegDensity}
-
-//{$Define ExStratcol}
-
-
-//{$Define ExDEMIXexperimentalOptions}
-//{$Define IncludePython}
-//{$Define ExFresnel}
-
-//{$Define TrackElevationPointers}
-//{$Define TrackPixelIs}
-
-//options added Nov 2026 to track down sporadic, resistant bug in loading dems
-//here becasue the DEM opening runs across multiple files
-   //{$Define Track_MapProjScale}
-   //{$Define Track_BaseMap_WKT}
-   //{$Define Track_ProjUTMzone}
-
-//options for slope/curvature algorithm, turned off by default
-  //{$Define OptionSaveSlopeComputePoints}
-  //{$Define SlopeWindowEdgeEffect}
 
 
 {$Define MICRODEM}
@@ -87,5 +67,26 @@
    {$Define ExDriftModel}
    {$Define ExSieve}
    //{$Define ExTIN}      //this will take some work to get out of core program
+
+//{$Define ExVegDensity}
+
+//{$Define ExDEMIXexperimentalOptions}
+//{$Define IncludePython}
+//{$Define ExFresnel}
+
+//{$Define TrackElevationPointers}
+//{$Define TrackPixelIs}
+
+//options added Nov 2026 to track down sporadic, resistant bug in loading dems
+//here becasue the DEM opening runs across multiple files
+   //{$Define Track_MapProjScale}
+   //{$Define Track_BaseMap_WKT}
+   //{$Define Track_ProjUTMzone}
+
+//options for slope/curvature algorithm, turned off by default
+  //{$Define OptionSaveSlopeComputePoints}
+  //{$Define SlopeWindowEdgeEffect}
+
+
 
 

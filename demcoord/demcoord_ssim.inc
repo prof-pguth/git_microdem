@@ -8,11 +8,7 @@ const
   C2 = sqr(0.03 * MaxIntensity);
 
 var
-  //Img1, Img2: TDoubleArray;
-  //Mean1, Mean2, Var1, Var2, Cov, L, C, S: Double;
-  //i : Integer;
   Moment1,Moment2 : tMomentVar;
-
   r,covar : float64;
 begin
    Moment1 := DEMGlb[DEM1].ElevationMoments(gl1);
@@ -25,11 +21,7 @@ begin
 
       SSIM := ((2 * Moment1.Mean * Moment2.Mean + C1) * (2 * Covar + C2)) /
            ((Sqr(Moment1.Mean) + Sqr(Moment2.Mean) + C1) * (Moment1.svar + Moment2.svar + C2));
-
-
-
    end;
-
 end.
 
 

@@ -112,12 +112,10 @@ const
    function FilterForDEMIXtilesToUse : shortstring;
    function FilterForDEMIXtilesToAvoid : shortstring;
 
-   function DEMIX_GetListOfAreas : tStringList;
-
 //service functions and procedures
    procedure GetReferenceDEMsForTestDEM(TestSeries : shortstring; var UseDSM,UseDTM : integer);
    function GetReferenceDEMforTestDEM(ThisTestDEM : integer; RefDEMs : tDEMIXindexes) : integer;
-   function DEMIX_AreasWanted(CanLimitAreas : boolean = true) : tStringList;
+   function DEMIX_AreasWanted(StartDir : PathStr; CanLimitAreas : boolean = true) : tStringList;
 
    function GetAreaNameForDEMIXTile(DB : integer; DemixTile : shortstring) : shortstring;
    function AreaNameFromRefDEMName(fName : PathStr) : shortstring;
@@ -287,16 +285,12 @@ begin
 end;
 
 
-
-
-
-
 procedure DEMIX_CriteriaToleranceFNameFromMode(Mode : integer);
 begin
-    if Mode in [udFUVCalc,udInterpolatedFUVs] then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_fuv.dbf'
-    else if Mode = udFUVpartials then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_partials.dbf'
-    else if Mode = udFUVcurves then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_curvatures.dbf'
-    else if Mode = udDiffDistribStat then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_diff_dist.dbf'
+    if Mode in [udFUVCalc,udInterpolatedFUVs,udFUV15m] then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_fuv.dbf'
+    //else if Mode = udFUVpartials then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_partials.dbf'
+    //else if Mode = udFUVcurves then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_curvatures.dbf'
+    else if Mode in [udDiffDistribStat,udDiffDist15m] then DEMIX_criteria_tolerance_fName := DemixSettingsDir + 'demix_criteria_diff_dist.dbf'
     else begin
        MessageToContinue('No mode for criteria defined, mode=' + IntToStr(Mode));
     end;
@@ -339,7 +333,7 @@ begin
       db.ApplyFilter('CRITERION=' + QuotedStr(NoSuffixCriterion(Criterion)));
       if db.FiltRecsInDB = 1 then Result := db.GetFieldByNameAsFloat('TOLERANCE')
       else begin
-         MessageToContinue('Criterion "' + Criterion + '" missing in ' + DEMIX_criteria_tolerance_fName);
+         Result := -999.5;
       end;
       db.Destroy;
    end
@@ -384,6 +378,7 @@ function DEMIXShortenDEMName(DEMName : shortstring) : shortstring;
 begin
    Result := StringReplace(DEMName, 'slope_', '',[rfIgnoreCase]);
 end;
+
 
 function WinnerAndTies(DB : integer; DEMs : tStringList; Tolerance : float32) : shortstring;
 var
@@ -1204,29 +1199,10 @@ begin
 end;
 
 
-function DEMIX_GetListOfAreas : tStringList;
-var
-  i : integer;
-  Area : shortstring;
+function DEMIX_AreasWanted(StartDir : PathStr; CanLimitAreas : boolean = true) : tStringList;
 begin
-   Result := GetSubDirsInDirectory(MDDef.DEMIX_BaseDir);
-   if (Result.Count = 0) then begin
-      {$IfDef RecordDEMIX} HighlightLineToDebugFile('No areas in ' + MDDef.DEMIX_BaseDir); {$EndIf}
-      GetDOSPath('DEMIX base directory',MDDef.DEMIX_BaseDir);
-      Result := GetSubDirsInDirectory(MDDef.DEMIX_BaseDir);
-   end;
-   for i := pred(Result.Count) downto 0 do begin
-      Area := UpperCase(Result.Strings[i]);
-      if (Copy(Area,1,3) = 'AA_') or (Copy(Area,1,3) = 'DB_') or (Area = 'SOURCE') or (Area = 'WGS_EGM') or (Area = 'MERGES') then Result.Delete(i);
-   end;
-   Result.Sort;
-end;
-
-
-function DEMIX_AreasWanted(CanLimitAreas : boolean = true) : tStringList;
-begin
-  if CanLimitAreas then Result := ModeForAreaSelection
-  else Result := DEMIX_GetListOfAreas;
+  if CanLimitAreas then Result := ModeForAreaSelection(StartDir)
+  else Result := DEMIX_GetListOfAreas(StartDir);
 end;
 
 

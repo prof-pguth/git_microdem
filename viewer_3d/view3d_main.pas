@@ -15,12 +15,12 @@ unit view3d_main;
 
 {$IfDef RecordProblems}   //normally only defined for debugging specific problems
    {$IFDEF DEBUG}
-      {$Define Record3d}
-      {$Define AddLayer}
-      {$Define Record3dRender}
-      {$Define Record_scaling}
-      {$Define Start3DView}
-      {$Define RecordFormIssues}
+      //{$Define Record3d}
+      //{$Define AddLayer}
+      //{$Define Record3dRender}
+      //{$Define Record_scaling}
+      //{$Define Start3DView}
+      //{$Define RecordFormIssues}
       //{$Define ShortRecord}
       //{$Define RecordMoves}
       //{$Define Record3dDetailed}

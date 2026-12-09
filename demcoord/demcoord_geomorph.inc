@@ -604,31 +604,6 @@ begin
 end {proc GetSlopeAndAspect};
 
 
-procedure tDEMDataSet.GetSlopesInLongArray(GridLimits: tGridLimits; var NPts : int64; var Values : bfarray32; IncludeSeaLevel : boolean = true);
-var
-   Col,Row,Incr : integer;
-   SlopeAspectRec : tSlopeAspectRec;
-begin
-   NPts := 0;
-   Incr := GetSamplingSize(GridLimits);
-   Incr := Incr * MDDef.StatSampleIncr;
-   Col := GridLimits.XGridLow;
-   while (Col <= GridLimits.XGridHigh) do begin
-      Row := GridLimits.YGridLow;
-      while (Row <= GridLimits.YGridHigh) do begin
-         if (IncludeSeaLevel) or (not SeaLevelCell(Col,Row)) then begin
-            if GetSlopeAndAspect(MDDef.SlopeCompute,Col,Row,SlopeAspectRec,false,false) then begin
-               Values[Npts] := SlopeAspectRec.SlopePercent;
-               inc(NPts);
-            end;
-         end;
-         inc(Row,Incr);
-      end;
-      inc(Col,Incr);
-   end;
-end;
-
-
 function tDEMDataSet.SlopePercent(HowCompute : tSlopeCurveCompute; XGrid,YGrid : integer; var Slope : float64; Degrees : boolean = false) : boolean;
 var
    SlpAsp : tSlopeAspectRec;
@@ -802,13 +777,53 @@ begin
 end;
 
 
-procedure tDEMDataSet.SlopeMoments(GridLimits: tGridLimits; var SlopeMoment : tMomentVar; MomentStop : tMomentStop = msAll);
+function tDEMDataSet.SlopeMoments(GridLimits: tGridLimits; MomentStop : tMomentStop = msAll) : tMomentVar;
 var
    zvs : ^bfarray32;
 begin
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.SlopeMoments in for ' + AreaName); {$EndIf}
    New(zvs);
-   SlopeMomentsWithArray(GridLimits,SlopeMoment,zvs^,MomentStop);
+   SlopeMomentsWithArray(GridLimits,Result,zvs^,MomentStop);
    Dispose(zvs);
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.SlopeMoments out for ' + AreaName); {$EndIf}
+end;
+
+
+procedure tDEMDataSet.SlopeMomentsWithArray(GridLimits: tGridLimits; var SlopeMoment : tMomentVar; var zvs : bfarray32; MomentStop : tMomentStop = msAll);
+begin
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.SlopeMomentsWithArray in for ' + AreaName); {$EndIf}
+   InitializeMomentVar(SlopeMoment);
+   GetSlopesInLongArray(GridLimits,SlopeMoment.NPts,zvs,false);
+   Moment(zvs,SlopeMoment,MomentStop);
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.SlopeMomentsWithArray out for ' + AreaName); {$EndIf}
+end;
+
+
+procedure tDEMDataSet.GetSlopesInLongArray(GridLimits: tGridLimits; var NPts : int64; var Values : bfarray32; IncludeSeaLevel : boolean = true);
+var
+   Col,Row,Incr : integer;
+   SlopeAspectRec : tSlopeAspectRec;
+begin
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetSlopesInLongArray in for ' + AreaName + ' ' + SlopeMethodName(MDDef.SlopeCompute,true)); {$EndIf}
+   NPts := 0;
+   Incr := GetSamplingSize(GridLimits);
+   Incr := Incr * MDDef.StatSampleIncr;
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetSlopesInLongArray incr=' + IntToStr(Incr)); {$EndIf}
+   Col := GridLimits.XGridLow;
+   while (Col <= GridLimits.XGridHigh) do begin
+      Row := GridLimits.YGridLow;
+      while (Row <= GridLimits.YGridHigh) do begin
+         if (IncludeSeaLevel) or (not SeaLevelCell(Col,Row)) then begin
+            if QuickEvansSlopeAndAspect(Col,Row,SlopeAspectRec) then begin
+               Values[Npts] := SlopeAspectRec.SlopePercent;
+               inc(NPts);
+            end;
+         end;
+         inc(Row,Incr);
+      end;
+      inc(Col,Incr);
+   end;
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetSlopesInLongArray incr=' + IntToStr(Incr)); {$EndIf}
 end;
 
 
@@ -843,25 +858,13 @@ begin
 end;
 
 
-procedure tDEMDataSet.SlopeMomentsWithArray(GridLimits: tGridLimits; var SlopeMoment : tMomentVar; var zvs : bfarray32; MomentStop : tMomentStop = msAll);
-var
-   Nover30,Nover50 : integer;
-   //I: Integer;
-begin
-   nOver30 := 0;
-   nOver50 := 0;
-   InitializeMomentVar(SlopeMoment);
-   GetSlopesInLongArray(GridLimits,SlopeMoment.NPts,zvs,false);
-   Moment(zvs,SlopeMoment,MomentStop);
-end;
-
-
 function tDEMDataSet.ElevationMoments(GridLimits: tGridLimits; MomentStop : tMomentStop = msAll) : tMomentVar;
 var
    zvs : ^bfarray32;
 begin
    New(zvs);
    ElevationMomentsWithArray(GridLimits,Result,zvs^,MomentStop);
+   {$IfDef RecordMoments} WriteLineToDebugFile(AreaName + ' elev moments:  ' + ShortMomentResultsToString(Result)); {$EndIf}
    Dispose(zvs);
 end;
 
@@ -874,6 +877,42 @@ begin
    GetElevationsInLongArray(GridLimits,MomentVar.NPts,zvs,Min,Max);
    moment(zvs,MomentVar,MomentStop);
 end;
+
+procedure tDEMDataSet.GetElevationsInLongArray(GridLimits: tGridLimits; var NPts : int64; var Values : bfarray32; var Min,Max : float32);
+var
+   Col,Row,Incr : integer;
+   z : float32;
+begin
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetElevationsInLongArray in, ' + GridLimitsToString(GridLimits)); {$EndIf}
+   Incr := GetSamplingSize(GridLimits);
+   Incr := Incr * MDDef.StatSampleIncr;
+   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetElevationsInLongArray, incr=' + IntToStr(incr)); {$EndIf}
+   NPts := 0;
+   Min := 99e38;
+   Max := -99e38;
+   Col := GridLimits.XGridLow;
+   while (Col <= GridLimits.XGridHigh) do begin
+      Row := GridLimits.YGridLow;
+      while (Row <= GridLimits.YGridHigh) do begin
+         if GetElevMeters(Col,Row,z) then begin
+            Values[NPts] := z;
+            Petmath.CompareValueToExtremes(z,min,max);
+            inc(NPts);
+         end;
+         inc(Row,Incr);
+      end;
+      inc(Col,Incr);
+   end;
+   if (NPts > 0) then begin
+      {$IfDef RecordMoments} WriteLineToDebugFile('GetElevationsInLongArray pre_sort, n=' + IntToStr(NPts) +  ' min=' + RealToString(min,-12,-4) + ' max=' + RealToString(max,-12,-4) ); {$EndIf}
+      Petmath.HeapSort(NPts,Values);
+      Max := Values[pred(NPts)];
+      Min := Values[0];
+   end;
+   {$IfDef RecordMoments} WriteLineToDebugFile('GetElevationsInLongArray out, n=' + IntToStr(NPts) +  ' min=' + RealToString(min,-12,-4) + ' max=' + RealToString(max,-12,-4) ); {$EndIf}
+end;
+
+
 
 procedure tDEMDataSet.ElevationStatistics(GridLimits: tGridLimits; var Mean,Std : float32; var NPts : int64);
 var

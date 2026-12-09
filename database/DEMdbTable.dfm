@@ -2073,6 +2073,10 @@ object dbtablef: Tdbtablef
         Caption = 'Load all test and reference 1 sec DEMs'
         OnClick = LoadtestandreferenceDEMs1Click
       end
+      object LoadalltestandreferenceDEMs15m1: TMenuItem
+        Caption = 'Load all test and reference DEMs 15m'
+        OnClick = LoadalltestandreferenceDEMs15m1Click
+      end
       object CompareCOPtopointandareareferenceDEMs1: TMenuItem
         Caption = 'Compare COP to point and area reference DEMs'
         OnClick = CompareCOPtopointandareareferenceDEMs1Click
@@ -3894,21 +3898,6 @@ object dbtablef: Tdbtablef
         Caption = 'GDEM average tile slope by resolution'
         OnClick = GDEMaveragetileslopebyresolution1Click
       end
-      object BestrefrenceDEMs1: TMenuItem
-        Caption = 'Best refrence DEMs'
-        object BestreferenceDEMforALOS1: TMenuItem
-          Caption = 'ALOS'
-          OnClick = BestreferenceDEMforALOS1Click
-        end
-        object BestreferenceDEMforCOP1: TMenuItem
-          Caption = ' COP'
-          OnClick = BestreferenceDEMforCOP1Click
-        end
-        object Both2: TMenuItem
-          Caption = 'Both'
-          OnClick = Both2Click
-        end
-      end
       object N63: TMenuItem
         Caption = '-'
       end
@@ -3943,18 +3932,9 @@ object dbtablef: Tdbtablef
         Caption = 'Create DB with criteria by DEM'
         OnClick = CreateDBwithparametersbyDEM1Click
       end
-      object CopHeadtoheadrecord1: TMenuItem
-        Caption = 'Cop Head to head record by criterion'
-      end
       object Evaluationrangebycriterion1: TMenuItem
         Caption = 'Evaluation range statistics by criterion'
         OnClick = Evaluationrangebycriterion1Click
-      end
-      object Winpercentagebycriterion1: TMenuItem
-        Caption = 'Win percentage by criterion'
-      end
-      object Winpercentagesbyarea1: TMenuItem
-        Caption = 'Win percentages by area'
       end
     end
     object Modifythistable1: TMenuItem
@@ -3966,13 +3946,17 @@ object dbtablef: Tdbtablef
       object N54: TMenuItem
         Caption = '-'
       end
+      object Addtilecharacteristics1: TMenuItem
+        Caption = 'Add tile characteristics to DB'
+        OnClick = Addtilecharacteristics1Click
+      end
       object Evaluationrangeforcriterion1: TMenuItem
         Caption = 'Add best evaluation and range (max - min) for criterion and tile'
         OnClick = Evaluationrangeforcriterion1Click
       end
-      object Addtilecharacteristics1: TMenuItem
-        Caption = 'Add tile characteristics to DB'
-        OnClick = Addtilecharacteristics1Click
+      object Addwinnersandties1: TMenuItem
+        Caption = 'Add winners and ties'
+        OnClick = Addwinnersandties1Click
       end
       object AddDSMDTM1m1: TMenuItem
         Caption = 'Add DSM - DTM  > 1m'
@@ -4018,7 +4002,7 @@ object dbtablef: Tdbtablef
       end
       object Cleanupdoublecountriesintilenames1: TMenuItem
         Caption = 'Clean up double countries or full area  in tile names'
-        OnClick = Cleanupdoublecountriesintilenames1Click
+        Enabled = False
       end
       object N59: TMenuItem
         Caption = '-'
@@ -4098,7 +4082,7 @@ object dbtablef: Tdbtablef
       OnClick = DownloadextractDEMIXtilesfromCOGDEMs1Click
     end
     object DownloadGEM15DTM1: TMenuItem
-      Caption = 'Download GEM-15 DTM'
+      Caption = 'Download GEM-15 DTM and DSM'
       OnClick = DownloadGEM15DTM1Click
     end
     object N51: TMenuItem
@@ -4106,7 +4090,6 @@ object dbtablef: Tdbtablef
     end
     object GraphwheretilebestrepresentsDSMorDTM1: TMenuItem
       Caption = 'Graph where tile best represents DSM or DTM'
-      OnClick = GraphwheretilebestrepresentsDSMorDTM1Click
     end
     object Graphinterpolationresults1: TMenuItem
       Caption = 'Graph interpolation results'
@@ -4133,18 +4116,18 @@ object dbtablef: Tdbtablef
       Caption = 'Graph by tile, with average score for selected criteria'
     end
     object GraphSSIMFUVbyclustermeans1: TMenuItem
-      Caption = 'Graph SSIM/FUV by cluster means'
+      Caption = 'Graph FUV by cluster means'
       OnClick = GraphSSIMFUVbyclustermeans1Click
     end
     object GraphSSIMFUVbyDEMmeans1: TMenuItem
-      Caption = 'Graph SSIM/FUV by DEM means'
+      Caption = 'Graph FUV by DEM means'
     end
     object Graphofcriteriaforareaortile1: TMenuItem
       Caption = 'Graph of criteria evaluations for area or tile'
       OnClick = Graphofcriteriaforareaortile1Click
     end
     object Clusterdiversity1: TMenuItem
-      Caption = 'Graphs all SSIM/FUV range by DEMs and clusters (very slow)'
+      Caption = 'Graphs all  FUV range by DEMs and clusters (very slow)'
       OnClick = Clusterdiversity1Click
     end
     object Clusters1: TMenuItem
@@ -4278,21 +4261,6 @@ object dbtablef: Tdbtablef
       Enabled = False
       OnClick = GraphsbestDEMpertilebycriteriasortbytilecharacteristics1Click
     end
-    object iesbyopinions1: TMenuItem
-      Caption = 'Ties by opinions'
-      OnClick = iesbyopinions1Click
-    end
-    object Wins1: TMenuItem
-      Caption = 'Wins and Ties'
-      Enabled = False
-    end
-    object N52: TMenuItem
-      Caption = '-'
-    end
-    object FindmisplacedGEDTMv12testDEMs1: TMenuItem
-      Caption = 'Misplaced or bad elevation units GEDTM v1.2 test DEMs'
-      Enabled = False
-    end
   end
   object SingleFieldArithmeticPopupMenu: TPopupMenu
     Left = 624
@@ -4392,7 +4360,6 @@ object dbtablef: Tdbtablef
     end
     object Cleanupdoublecountryintilenames1: TMenuItem
       Caption = 'Clean up double country in tile names'
-      OnClick = Cleanupdoublecountryintilenames1Click
     end
   end
 end

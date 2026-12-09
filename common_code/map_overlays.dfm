@@ -75,22 +75,13 @@ object MapOverlayForm: TMapOverlayForm
       TabOrder = 4
       OnClick = CheckBox5Click
     end
-    object CheckBox7: TCheckBox
-      Left = 9
-      Top = 40
-      Width = 112
-      Height = 17
-      Caption = 'SRTM water bodies'
-      TabOrder = 5
-      OnClick = CheckBox7Click
-    end
     object CheckBox8: TCheckBox
       Left = 127
       Top = 57
       Width = 97
       Height = 17
       Caption = 'Carto DBs'
-      TabOrder = 6
+      TabOrder = 5
       OnClick = CheckBox8Click
     end
     object CheckBox9: TCheckBox
@@ -99,7 +90,7 @@ object MapOverlayForm: TMapOverlayForm
       Width = 97
       Height = 17
       Caption = 'US outlines'
-      TabOrder = 7
+      TabOrder = 6
       OnClick = CheckBox9Click
     end
     object CheckBox10: TCheckBox
@@ -108,7 +99,7 @@ object MapOverlayForm: TMapOverlayForm
       Width = 97
       Height = 17
       Caption = 'World outlines'
-      TabOrder = 8
+      TabOrder = 7
       OnClick = CheckBox10Click
     end
     object CheckBox13: TCheckBox
@@ -117,7 +108,7 @@ object MapOverlayForm: TMapOverlayForm
       Width = 97
       Height = 17
       Caption = 'Sensors'
-      TabOrder = 9
+      TabOrder = 8
       OnClick = CheckBox13Click
     end
     object CheckBox6: TCheckBox
@@ -126,7 +117,7 @@ object MapOverlayForm: TMapOverlayForm
       Width = 52
       Height = 17
       Caption = 'Tissot'
-      TabOrder = 10
+      TabOrder = 9
       OnClick = CheckBox6Click
     end
     object CheckBox14: TCheckBox
@@ -135,7 +126,7 @@ object MapOverlayForm: TMapOverlayForm
       Width = 113
       Height = 17
       Caption = 'Second DEM/Grid'
-      TabOrder = 11
+      TabOrder = 10
       OnClick = CheckBox14Click
     end
     object CheckBox15: TCheckBox
@@ -144,7 +135,7 @@ object MapOverlayForm: TMapOverlayForm
       Width = 97
       Height = 17
       Caption = 'OSM'
-      TabOrder = 12
+      TabOrder = 11
       OnClick = CheckBox15Click
     end
   end
@@ -403,7 +394,7 @@ object MapOverlayForm: TMapOverlayForm
       IsControl = True
     end
     object BitBtn31: TBitBtn
-      Left = 186
+      Left = 169
       Top = 8
       Width = 75
       Height = 25
@@ -459,50 +450,12 @@ object MapOverlayForm: TMapOverlayForm
       OnClick = BitBtn16Click
     end
   end
-  object Panel10: TPanel
-    Left = 0
-    Top = 351
-    Width = 261
-    Height = 28
-    TabOrder = 8
-    object BitBtn14: TBitBtn
-      Left = 24
-      Top = 0
-      Width = 120
-      Height = 25
-      Caption = 'SRTM water'
-      TabOrder = 0
-      OnClick = BitBtn14Click
-    end
-    object BitBtn15: TBitBtn
-      Left = 150
-      Top = 0
-      Width = 60
-      Height = 25
-      Glyph.Data = {
-        76010000424D7601000000000000760000002800000020000000100000000100
-        04000000000000010000120B0000120B00001000000000000000000000000000
-        800000800000008080008000000080008000808000007F7F7F00BFBFBF000000
-        FF0000FF000000FFFF00FF000000FF00FF00FFFF0000FFFFFF003C3333339333
-        337437FFF3337F3333F73CCC33339333344437773F337F33377733CCC3339337
-        4447337F73FF7F3F337F33CCCCC3934444433373F7737F773373333CCCCC9444
-        44733337F337773337F3333CCCCC9444443333373F337F3337333333CCCC9444
-        473333337F337F337F333333CCCC94444333333373F37F33733333333CCC9444
-        7333333337F37F37F33333333CCC944433333333373F7F373333333333CC9447
-        33333333337F7F7F3333333333CC94433333333333737F7333333333333C9473
-        33333333333737F333333333333C943333333333333737333333333333339733
-        3333333333337F33333333333333933333333333333373333333}
-      NumGlyphs = 2
-      TabOrder = 1
-      OnClick = BitBtn15Click
-    end
-  end
   object Panel11: TPanel
     Left = 0
     Top = 382
     Width = 261
     Height = 28
-    TabOrder = 9
+    TabOrder = 8
     object BitBtn17: TBitBtn
       Left = 24
       Top = 0
@@ -540,7 +493,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 416
     Width = 261
     Height = 28
-    TabOrder = 10
+    TabOrder = 9
     object BitBtn21: TBitBtn
       Left = 24
       Top = 0
@@ -578,7 +531,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 450
     Width = 260
     Height = 28
-    TabOrder = 11
+    TabOrder = 10
     object BitBtn23: TBitBtn
       Left = 23
       Top = 0
@@ -616,7 +569,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 518
     Width = 261
     Height = 28
-    TabOrder = 12
+    TabOrder = 11
     object BitBtn19: TBitBtn
       Left = 2
       Top = 0
@@ -673,7 +626,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 484
     Width = 260
     Height = 28
-    TabOrder = 13
+    TabOrder = 12
     object BitBtn12: TBitBtn
       Left = 24
       Top = 3
@@ -711,7 +664,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 317
     Width = 260
     Height = 28
-    TabOrder = 14
+    TabOrder = 13
     object BitBtn29: TBitBtn
       Left = 2
       Top = 0
@@ -758,7 +711,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 552
     Width = 261
     Height = 28
-    TabOrder = 15
+    TabOrder = 14
     object BitBtn32: TBitBtn
       Left = 2
       Top = 0
@@ -805,7 +758,7 @@ object MapOverlayForm: TMapOverlayForm
     Top = 586
     Width = 259
     Height = 28
-    TabOrder = 16
+    TabOrder = 15
     object BitBtn34: TBitBtn
       Left = -2
       Top = 3

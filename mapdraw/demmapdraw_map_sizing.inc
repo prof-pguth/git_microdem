@@ -87,7 +87,7 @@ begin
       {$If Defined(RecordElevationScaling)} WriteLineToDebugFile('TMapDraw.SetFullMapCoverage first ' + MapZRangeString); {$EndIf}
       ScaleMapElevationsToDEM;
       MapCorners.BoundBoxDataGrid := DEMGlb[DEMonMap].DEMBoundBoxDataGrid;
-      MapCorners.BoundBoxProj := DEMGlb[DEMonMap].DEMBoundBoxProjected;
+      MapCorners.BoundBoxProj := DEMGlb[DEMonMap].DEMBoundBoxProj;
       MapCorners.BoundBoxGeo := DEMGlb[DEMonMap].DEMBoundBoxGeo;
       {$If Defined(RecordElevationScaling)} WriteLineToDebugFile('TMapDraw.SetFullMapCoverage final ' + MapZRangeString); {$EndIf}
    end;

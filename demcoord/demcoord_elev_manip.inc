@@ -182,7 +182,7 @@ end;
 
 function tDEMDataSet.GetElevMetersOnGrid(x,y : integer; var z  : float32) : boolean;
 begin
-   z := ThisDEMMissingValue;
+   z := DEMheader.MissingValue;
    Result := false;
    if GridInDataSetInteger(x,y) then begin
       if (DEMheader.DEMPrecision = FloatingPointDEM) then z := ShortFloatElevations^[x]^[y]
@@ -224,7 +224,7 @@ var
    Elev   : tElevFloatArray;
 begin
    Result := false;
-   z := ThisDEMMissingValue;
+   z := DEMheader.MissingValue;
    if (XGrid < -0.01) or (YGrid < -0.01) or (XGrid > pred(DEMheader.NumCol) + 0.01) or (YGrid > pred(DEMheader.NumRow) + 0.01) then exit;
    if (MDDef.ElevInterpolation = piNearestGrid) or MDDef.NoDEMInterpolations or LandCoverGrid or (DEMheader.ElevUnits in [euIntCode]) then begin
       Result := GetElevMetersOnGrid(round(xgrid),round(ygrid),z);
@@ -273,7 +273,7 @@ begin
       end
       else begin
          if MissingElevation(Elev[1]) and MissingElevation(Elev[2]) and MissingElevation(Elev[3]) and MissingElevation(Elev[4]) then begin
-            z := ThisDEMMissingValue;
+            z := DEMheader.MissingValue;
          end
          else begin //average to valid surrounding elevations
             Sum := 0;
@@ -294,14 +294,14 @@ end {proc GetElev};
 
 function tDEMDataSet.MissingElevation(z : float32) : boolean;
 begin
-   Result := abs(z - ThisDEMMissingValue) < 0.001;
+   Result := abs(z - DEMheader.MissingValue) < 0.001;
 end;
 
 
 function tDEMDataSet.MissingDataInGrid(XGrid,YGrid : integer) :  boolean;
 begin
    if GridInDataSetInteger(xgrid,ygrid) then begin
-      if (DEMheader.DEMPrecision = FloatingPointDEM) then Result := abs(ShortFloatElevations^[xgrid]^[ygrid] - ThisDEMMissingValue) < 0.001
+      if (DEMheader.DEMPrecision = FloatingPointDEM) then Result := abs(ShortFloatElevations^[xgrid]^[ygrid] - DEMheader.MissingValue) < 0.001
       else if (DEMheader.DEMPrecision = SmallIntDEM) then Result := SmallIntElevations[xgrid]^[ygrid] = MaxSmallInt
       else if (DEMheader.DEMPrecision = WordDEM) then Result := WordElevations^[xgrid]^[ygrid] = MaxWord
       else if (DEMheader.DEMPrecision = LongWordDEM) then Result := LongWordElevations^[xgrid]^[ygrid] = MaxLongWord
@@ -319,7 +319,7 @@ function tDEMDataSet.GetElevSquareMeters(XGrid,YGrid : float64; var Elev  : tEle
 var
    Col,Row,i : integer;
 begin
-   for i := 1 to 5 do Elev[i] := ThisDEMMissingValue;
+   for i := 1 to 5 do Elev[i] := DEMheader.MissingValue;
    Col := Trunc(XGrid);
    Row := Trunc(YGrid);
    Result := true;
@@ -336,38 +336,6 @@ begin
       end;
       Elev[5] := Elev[1];
    end;
-end;
-
-
-procedure tDEMDataSet.GetElevationsInLongArray(GridLimits: tGridLimits; var NPts : int64; var Values : bfarray32; var Min,Max : float32);
-var
-   Col,Row,Incr : integer;
-   z : float32;
-begin
-   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetElevationsInLongArray in'); {$EndIf}
-   Incr := GetSamplingSize(GridLimits);
-   Incr := Incr * MDDef.StatSampleIncr;
-   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetElevationsInLongArray, incr=' + IntToStr(incr)); {$EndIf}
-   NPts := 0;
-   ShowHourglassCursor;
-   Col := GridLimits.XGridLow;
-   while (Col <= GridLimits.XGridHigh) do begin
-      Row := GridLimits.YGridLow;
-      while (Row <= GridLimits.YGridHigh) do begin
-         if GetElevMeters(Col,Row,z) then begin
-            Values[NPts] := z;
-            inc(NPts);
-         end;
-         inc(Row,Incr);
-      end;
-      inc(Col,Incr);
-   end;
-   if (NPts > 0) then begin
-      Petmath.HeapSort(NPts,Values);
-      Max := Values[pred(NPts)];
-      Min := Values[0];
-   end;
-   {$IfDef RecordMoments} WriteLineToDebugFile('tDEMDataSet.GetElevationsInLongArray out'); {$EndIf}
 end;
 
 
@@ -414,18 +382,18 @@ end;
 procedure tDEMDataSet.SetGridMissing(Col,Row : int32);
 begin
    if GridInDataSetInteger(Col,Row) then begin
-      if (DEMheader.DEMPrecision = FloatingPointDEM) then ShortFloatElevations^[Col]^[Row] := ThisDEMMissingValue
-      else if (DEMheader.DEMPrecision = ByteDEM) then ByteElevations^[Col]^[Row] := ThisDEMMissingValue
-      else if (DEMheader.DEMPrecision = WordDEM) then WordElevations^[Col]^[Row] := ThisDEMMissingValue
-      else if (DEMheader.DEMPrecision = LongWordDEM) then LongWordElevations^[Col]^[Row] := ThisDEMMissingValue
-      else SmallIntElevations[Col]^[Row] := ThisDEMMissingValue;
+      if (DEMheader.DEMPrecision = FloatingPointDEM) then ShortFloatElevations^[Col]^[Row] := DEMheader.MissingValue
+      else if (DEMheader.DEMPrecision = ByteDEM) then ByteElevations^[Col]^[Row] := DEMheader.MissingValue
+      else if (DEMheader.DEMPrecision = WordDEM) then WordElevations^[Col]^[Row] := DEMheader.MissingValue
+      else if (DEMheader.DEMPrecision = LongWordDEM) then LongWordElevations^[Col]^[Row] := DEMheader.MissingValue
+      else SmallIntElevations[Col]^[Row] := DEMheader.MissingValue;
    end;
 end;
 
 
 procedure tDEMDataSet.SetGridMissing(x,y : float64);
 begin
-   SetGridElevation(round(x),round(y),ThisDEMMissingValue);
+   SetGridElevation(round(x),round(y),DEMheader.MissingValue);
 end;
 
 //  ****************  elevation percentiles
@@ -505,4 +473,67 @@ begin
       ZPercens := Nil;
    end;
 end;
+
+
+
+procedure VerticalDatumShift(DEM : integer; vdShift : tvdShift); //SaveName : PathStr; UseGDAL : boolean = true);
+var
+   geoidGrid,Col,Row : Integer;
+   fName : PathStr;
+   TheShift : shortString;
+   z1,z2  : float32;
+   //PermanentChange : boolean;
+begin
+   {$IfDef RecordVertDatumShift} WriteLineToDebugFile('VerticalDatumShift in, DEM=' + IntToStr(DEM) + '  ' + DEMGlb[DEM].ZRange); {$EndIf}
+   (*
+   if (SaveName = '') then begin
+      SaveName := MDTempDir + DEMglb[DEM].AreaName + 'egm2008.tif';
+      PermanentChange := true;
+   end
+   else PermanentChange := false;
+   if UseGDAL then begin
+      VerticalDatumShiftWithGDALtoEGM2008(DEM,SaveName);
+   end
+   else
+   *)
+   begin
+      if (vdShift = vdEGM96toEGM2008) then fName := GeoidDiffFName
+      else fName := Geoid2008FName;
+      GeoidGrid := OpenNewDEM(fName,false,'geoid shift');
+      if ValidDEM(GeoidGrid) then begin
+         case vdShift of
+            vdWGS84toEGM2008 : TheShift := 'wgs84_to_egm2008';
+            vdEGM2008toWGS84 : TheShift := 'egm2008_to_wgs84';
+            vdEGM96toEGM2008 : TheShift := 'egm96_to_egm2008';
+         end;
+
+         if (vdShift = vdEGM2008toWGS84) then DEMGlb[GeoidGrid].MultiplyGridByConstant(-1);
+         for Col := 0 to pred(DEMGlb[DEM].DEMHeader.NumCol) do begin
+             for Row := 0 to pred(DEMGlb[DEM].DEMHeader.NumRow) do begin
+                if DEMGlb[DEM].GetElevMetersOnGrid(Col,Row,z1) then begin
+                   if DEMGlb[DEM].GetElevMetersFromSecondDEMLatLong(GeoidGrid,Col,Row,z2) then begin
+                      DEMGlb[DEM].SetGridElevation(Col,Row,z1+z2);
+                   end
+                   else begin
+                      DEMGlb[DEM].SetGridMissing(Col,Row);
+                   end;
+                end
+                else begin
+                   DEMGlb[DEM].SetGridMissing(Col,Row);
+                end;
+             end;
+         end;
+         CloseSingleDEM(GeoidGrid);
+      end;
+      case vdShift of
+         vdWGS84toEGM2008 : DEMGlb[DEM].DEMheader.VerticalCSTypeGeoKey := VertCSEGM2008;
+         vdEGM2008toWGS84 : DEMGlb[DEM].DEMheader.VerticalCSTypeGeoKey := VertCSWGS84;
+         vdEGM96toEGM2008 : DEMGlb[DEM].DEMheader.VerticalCSTypeGeoKey := VertCSEGM2008;
+      end;
+      if (DEMGlb[DEM].SelectionMap <> Nil) then DEMGlb[DEM].SelectionMap.RespondToChangedDEM
+      else DEMGlb[DEM].CheckMaxMinElev;
+   end;
+   {$IfDef RecordVertDatumShift} WriteLineToDebugFile('VerticalDatumShift out, DEM=' + IntToStr(DEM) + '  ' + DEMGlb[DEM].ZRange);  {$EndIf}
+end;
+
 

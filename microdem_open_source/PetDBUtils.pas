@@ -17,10 +17,7 @@ unit petdbutils;
       //{$Define RecordCSV}
       //{$Define RecordShortCSV}
       //{$Define RecordCSVParse}
-      //{$Define RecordFullCSV}      //major slowdown
-      //{$Define RecordProcessCSVLine}  //major slowdown
       //{$Define RecordGPX}
-
       //{$Define RecordDataBaseImage}
       //{$Define RecordOpenDB}
       //{$Define RecordCSVimport}
@@ -34,6 +31,8 @@ unit petdbutils;
       //{$Define RecordStringFromTable}
       //{$Define RecordGAZ}
       //{$Define RecordKML}
+      //{$Define RecordFullCSV}      //major slowdown
+      //{$Define RecordProcessCSVLine}  //major slowdown
       //{$Define RecordFullGPX}      //major slowdown, but shows the line that is causing an error
    {$EndIf}
 
@@ -77,7 +76,7 @@ type
 
 function PointKMLtoStringList(fName : PathStr) : tStringList;
 procedure LineKMLtoStringList(fName : PathStr);
-function FitBitTCXtoStringList(fName : PathStr; var ID : shortstring) : tStringList;
+//function FitBitTCXtoStringList(fName : PathStr; var ID : shortstring) : tStringList;
 
 function DBtableFieldToDropDown(Table : tMyData; fName,WantName : ShortString) : AnsiString;
 function SingleRecordToHTMLTable(Table : tMyData; VisCols : Array100Boolean; ThumbNailDir : PathStr = '') : AnsiString;
@@ -88,12 +87,9 @@ procedure DisplayWWWFromDataBase(Table : tMyData; WWWFieldName : ShortString = '
 
 procedure GetFields(Table : tMyData; VisCols : Array100Boolean; TypesAllowed : tSetFieldType; var FieldsInDB : tStringList; AllFields : boolean = false; SortFields : boolean = false);
 procedure GetFieldsLinkPossible(Table,LinkTable : tMyData; VisCols : Array100Boolean; TypesAllowed : tSetFieldType; var FieldsInDB : tStringList; AllFields : boolean = false; SortFields : boolean = false);
-function GetStringFromFieldInDataBase(Prompt : shortString; Table : tMyData; FieldName : ShortString) : ShortString;
-
-
+//function GetStringFromFieldInDataBase(Prompt : shortString; Table : tMyData; FieldName : ShortString) : ShortString;
 
 procedure CopyDBTable(FromDBF,ToDBF : PathStr);
-
 
 //db filters
    function AddAndIfNeeded(Filter : Ansistring) : AnsiString;
@@ -104,7 +100,6 @@ procedure CopyDBTable(FromDBF,ToDBF : PathStr);
    function MakeGeoFilterFromBoundingBox(bBox : sfBoundBox) : AnsiString;  //overload;
    function MakePointGeoFilter(LatFieldName,LongFieldName : string16; HiLat,LowLong,LowLat,HighLong : float64) : AnsiString;
    function PointVeryCloseGeoFilter(LatFieldName,LongFieldName : string16; Lat,Long : float64; Bit : float64 = 0.0001) : AnsiString;
-
 
 
 function PointBoundBoxGeo(Lat,Long : float64) : sfBoundBox;
@@ -127,7 +122,7 @@ procedure DataBaseCorrelations(DB : integer; UseFields : tStringList; var VarCov
 
 function ExpandIconName(Table : tMyData; FieldName : ShortString; var fName : PathStr) : boolean;
 
-procedure InsureMGRSInDataBase(fName : PathStr; var TheData : tMyData);
+//procedure InsureMGRSInDataBase(fName : PathStr; var TheData : tMyData);
 function ProgressIncrement(FiltRecsInDB : integer) : integer;
 
 function PointInBoundingBox(Lat,Long : float64; BoundBox : sfBoundBox) : boolean; inline;
@@ -173,10 +168,10 @@ function dBaseSafeNameByDeletion(FieldName : shortstring) : shortstring;
    procedure ShowOneImageFromDataBase(DataTable : tMyData; FullDBName : PathStr; fieldName : ShortString);
 {$EndIf}
 
-
 function ImportExerciseTrack(var FileWanted : PathStr; ShowTable : boolean = false; MapOwner : tMapForm = nil) : integer;
 procedure GPXtoDBF(inName : PathStr; var OutName : PathStr);
 function IsThisGPSTrackFile(FileWanted : PathStr) : boolean;
+
 function DefineColorArray(Palette : shortstring; var NumColors : integer; var ColorsTable : tZTableColors255; Reverse : boolean = false) : boolean;
 procedure FillComboBoxWithColorPalettes(fName : PathStr; ComboBox1 : tComboBox);
 
@@ -497,12 +492,12 @@ begin
       or (fName = 'X_UTM') or (fName = 'Y_UTM') or (fName = 'UTM_ZONE') or (fName = 'NPTS') or (fName = 'MASK');
 end;
 
-
+(*
 procedure InsureMGRSInDataBase(fName : PathStr; var TheData : tMyData);
 begin
    TheData.InsureFieldPresentAndAdded(ftString,'MGRS',18,0);
 end;
-
+*)
 
 function ExpandIconName(Table : tMyData; FieldName : ShortString; var fName : PathStr) : boolean;
 begin
@@ -953,7 +948,7 @@ begin
    DataThere.Free;
 end;
 
-
+(*
 function GetStringFromFieldInDataBase(Prompt : shortString; Table : tMyData; FieldName : ShortString) : ShortString;
 var
    DataThere : tStringList;
@@ -970,7 +965,7 @@ begin
       DataThere.Free;
    {$EndIf}
 end;
-
+*)
 
 function AddAndIfNeeded(Filter : AnsiString) : AnsiString;
 begin

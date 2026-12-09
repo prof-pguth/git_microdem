@@ -26,7 +26,7 @@
    //{$Define RecordKeyMap}         //don't use if there will be a lot of map drawing
 
    {$IfDef Debug}
-      //{$Define RecordMapDraw}
+      {$Define RecordMapDraw}
       //{$Define RecordWorldOutline}
       //{$Define RecordBaseTitle}
       //{$Define RecordAverageGridTrue}
@@ -487,8 +487,8 @@ type
 
       procedure DrawLatLine(Canvas : tCanvas; Lat : float64); overload;
       procedure DrawLatLine(Canvas : tCanvas; Lat : float64; var LeftY,RightY : integer); overload;
-      procedure DrawLongLine(Canvas : tCanvas; Long : float64); overload;
-      procedure DrawLongLine(Canvas : tCanvas; Long : float64; var TopX,BottomX : integer); overload;
+      //procedure DrawLongLine(Canvas : tCanvas; Long : float64); overload;
+      procedure DrawLongLine(Canvas : tCanvas; Long : float64; var TopX,BottomX : integer); //overload;
       procedure DrawGridLines(var inBitmap : tMyBitmap);
       procedure QuickShapeFileDisplay(Var Bitmap : tMyBitmap; fName : PathStr; ColorFieldPresent : boolean = false; color : tColor = -1);
 
@@ -512,7 +512,6 @@ type
       {$IfDef VCL}
         procedure DrawSecondGrid(var Bitmap : tMyBitmap; Grid2 : integer);
         procedure PlotVectorOverlay(Bitmap : tMyBitmap; FName : PathStr);
-        //procedure OverlaySRTMWaterBodies(Bitmap : tMyBitmap; WaterMask : boolean = false);
 
         {$IfDef AllowGeomorphometry}
            procedure OverlayCategories(Bitmap : tMyBitmap; TerrainCategory : tTerrainCatDefinition);
@@ -1257,8 +1256,8 @@ begin
                       {$EndIf}
                   end
                   else if isSlopeMap(MapType) or (MapType in [mtDEMaspectSlope,mtDEMAspect,mtFlowDir360,mtFlowDirArc,mtFlowDirTau]) or (DEMGlb[DEMonMap].DEMheader.ElevUnits in [euAspectDeg]) then begin
-                     if (not isSlopeMap(MapType)) then {BaseTitle := 'Slope Map (' + SlopeMethodName(MDDef.SlopeAlgorithm) + ')'else} BaseTitle := 'Aspect Map';
-                     BaseTitle := 'Slope_map_' + DEMGlb[DEMonMap].AreaName;
+                     //if (not isSlopeMap(MapType)) then BaseTitle := 'Aspect Map';
+                     //BaseTitle := 'Slope_map_' + DEMGlb[DEMonMap].AreaName;
                      DrawSlopeMap(BitMap);
                      {$If Defined(RecordFullMapDraw)} WriteLineToDebugFile('after DrawSlopeMap, bmp=' + MapSizeString); {$EndIf}
                   end

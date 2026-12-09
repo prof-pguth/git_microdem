@@ -40,6 +40,7 @@ unit petmar;
       //{$Define RecordBitmap}
       //{$Define RecordListPick}
       //{$Define RecordGeology}
+      //{$Define RecordWebDownloads}
    {$EndIf}
 {$EndIf}
 
@@ -519,6 +520,7 @@ function DoubleQuotedString(str : ANSIString) : ANSIstring;
 function NumberOfStringsWithSubstring(var sl : tStringList; ss : shortstring) : integer;
 
 procedure ClearTemporaryFileGroup(var SL : tStringList; Free : boolean = false);
+function DecimalHoursFromTimeStr(TimeStr : ANSIstring) : float32;
 
 
 implementation
@@ -570,6 +572,10 @@ var
    {$I petmar_vcl.inc}
 {$EndIf}
 
+function DecimalHoursFromTimeStr(TimeStr : ANSIstring) : float32;
+begin
+   Result := 1.0 * StrToInt(Copy(TimeStr,12,2)) + StrToInt(Copy(TimeStr,15,2)) / 60 + StrToInt(Copy(TimeStr,18,2)) / 3600;
+end;
 
 
 procedure ApplicationProcessMessages;
@@ -875,8 +881,6 @@ begin
    {$IfDef VCL} wmdem.SetPanelText(0,'Download ' + ExtractFileName(LocalName)); {$EndIf}
    ShowHourglassCursor;
    Result := URLMon.UrlDownloadToFileA(nil, PANSIChar(WebName),PANSIChar(LocalName), URLOSTRM_GETNEWESTVERSION, Nil) = 0;
-   {$IfDef VCL} wmdem.SetPanelText(0,''); {$EndIf}
-   ShowDefaultCursor;
    {$IfDef RecordWebDownloads}
       if Result then WriteLineToDebugFile('DownloadFileFromWeb success out')
       else begin
@@ -884,6 +888,8 @@ begin
          if ShowFailure then MessageToContinue('DownloadFileFromWeb failure, ' + WebName);
       end;
    {$EndIf}
+   {$IfDef VCL} wmdem.SetPanelText(0,''); {$EndIf}
+   ShowDefaultCursor;
 end;
 
 
@@ -1169,9 +1175,6 @@ begin
      end;
    end;
 end;
-
-
-
 
 
 function FindFieldInStringList(Header : tStringList; FieldName : ANSIstring; SepChar : ANSIchar) : ANSIstring;
@@ -1472,13 +1475,13 @@ begin
    end;
    MinString := '';
    SecString := '';
-   Value := abs(Value);
+   Value := abs(Value + 0.00001);
    case OutPutMethod of
       NearestDegree : Str(round(Value):3,DegString);
       LongDegrees : DegString := RealToString(Value,-15,-10);
       DecDegrees : DegString := RealToString(Value,-15,-DegDec);
-      VeryShortDegrees : DegString := RealToString(Value,-10,-2);
       ShortDegrees : DegString := RealToString(Value,-10,-5);
+      VeryShortDegrees : DegString := RealToString(Value,-10,-2);
 
       NearestMinute,
       NearestSecond,

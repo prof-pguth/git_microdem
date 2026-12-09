@@ -74,10 +74,10 @@ begin
        GISdb[DB].EmpSource.Enabled := false;
        AreaName := GISdb[db].MyData.GetFieldByNameAsString('AREA');
 
-       DTMDir := ExtractFilePath(GISdb[db].DBFullName) + AreaName  + '\' + GISdb[db].MyData.GetFieldByNameAsString('DTM_NAME')  + RefTestStr + '\';
+       DTMDir := ExtractFilePath(GISdb[db].DBFullName) + AreaName  + '\' + GISdb[db].MyData.GetFieldByNameAsString('DTM_NAME')  + {RefTestStr +} '\';
        RefDTM := OpenNewDEM(DTMDir + 'ref_DTM_srtm.tif',false);
 
-       DSMDir := ExtractFilePath(GISdb[db].DBFullName) + AreaName  + '\' + GISdb[db].MyData.GetFieldByNameAsString('DSM_NAME')  + RefTestStr + '\';
+       DSMDir := ExtractFilePath(GISdb[db].DBFullName) + AreaName  + '\' + GISdb[db].MyData.GetFieldByNameAsString('DSM_NAME')  + {RefTestStr +} '\';
        RefDSM := OpenNewDEM(DSMDir + 'ref_DSM_srtm.tif',false);
 
        Total := 0;
@@ -126,8 +126,7 @@ end;
 procedure IdentifyDSMorDTM(dbOnTable : integer);
 //adds REF_DEM field to database
 var
-   Tile,TStr,fName : shortstring;
-
+   Tile : shortstring;
 begin
    GISdb[DBonTable].ClearGISFilter;
    GISdb[DBonTable].MyData.InsureFieldPresentAndAdded(ftString,'REF_DEM',3);
@@ -193,7 +192,7 @@ var
        var
           fName : PathStr;
        begin
-           fName := ExtractFilePath(GISdb[DB].DBFullName) + Area + '\' + TileName + RefTestStr +'\' + DEM + '.tif';
+           fName := ExtractFilePath(GISdb[DB].DBFullName) + Area + '\' + TileName + {RefTestStr +} '\' + DEM + '.tif';
            if FileExists(fName) then Result := OpenNewDEM(fName,false)
            else Result := -999;
        end;
@@ -339,13 +338,13 @@ begin {procedure MakeCSVforGDEM_average_tile_slope}
                 inc(j);
                 wmDEM.SetPanelText(0,TimeToStr(Now),true);
                 wmDEM.SetPanelText(2,IntToStr(j) + '/' + IntToStr(GISdb[DBonTable].MyData.FiltRecsInDB) + ' ' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DTM_NAME'),true);
-                cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DSM_NAME') + RefTestStr +'\';
+                cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DSM_NAME') + {RefTestStr +} '\';
                 RefDSMName := cName + 'ref_dsm_cop.tif';
                 if not FileExists(RefDSMname) then RefDSMName := cName + 'ref_dsm_srtm.tif';;
 
                 RefALOS_DSM := cName + 'ref_dsm_alos.tif';
 
-                cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DTM_NAME') + RefTestStr +'\';
+                cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DTM_NAME') + {RefTestStr +}'\';
                 RefDTMName := cName + 'ref_dtm_cop.tif';
                 if not FileExists(RefDTMname) then RefDTMName := cName + 'ref_dtm_srtm.tif';;
                 RefALOS_DTM := cName + 'ref_dtm_alos.tif';
@@ -442,13 +441,13 @@ begin
               while not GISdb[DBonTable].MyData.eof do begin
                   inc(j);
                   wmDEM.SetPanelText(0,TimeToStr(Now),true);
-                  cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DSM_NAME') + RefTestStr +'\';
+                  cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DSM_NAME') + {RefTestStr +} '\';
                   RefDSMName := cName + 'ref_dsm_cop.tif';
                   if not FileExists(RefDSMname) then RefDSMName := cName + 'ref_dsm_srtm.tif';;
 
                   RefALOS_DSM := cName + 'ref_dsm_alos.tif';
 
-                  cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DTM_NAME') + RefTestStr +'\';
+                  cname := ExtractFilePath(GISdb[DBonTable].DBFullName) + AreaName + '\' + GISdb[DBonTable].MyData.GetFieldByNameAsString('DTM_NAME') + {RefTestStr +}'\';
                   RefDTMName := cName + 'ref_dtm_cop.tif';
                   if not FileExists(RefDTMname) then RefDTMName := cName + 'ref_dtm_srtm.tif';;
                   RefALOS_DTM := cName + 'ref_dtm_alos.tif';
@@ -925,37 +924,6 @@ begin
 end;
 
 
-
-procedure CreateFinalDiffDistDB;
-var
-   Areas,Merges,csv : tStringList;
-   AreaName : shortstring;
-   MergeName : PathStr;
-   j,db : integer;
-begin
-   {$If Defined(RecordDEMIX)} WriteLineToDebugFile('CreateFinalDB in'); {$EndIf}
-   GetDEMIXpaths;
-   ShowHourglassCursor;
-   Areas := DEMIX_AreasWanted;
-   {$If Defined(RecordDEMIX)} WriteLineToDebugFile('MergeDEMIXCSV picked areas=' + IntToStr(Areas.Count)); {$EndIf}
-   try
-      Merges := tStringList.Create;
-      for j := 0 to pred(Areas.Count) do begin
-         AreaName := Areas.Strings[j];
-         MergeName := Diff_dist_results_dir + AreaName + '_merge_transpose.csv';
-         if FileExists(MergeName) then Merges.Add(MergeName);
-      end;
-      {$If Defined(RecordDEMIX)} WriteLineToDebugFile('Files to merge=' + IntToStr(Merges.Count)); {$EndIf}
-      MergeName := DEMIX_final_DB_dir + DEMIXmodeName + '_diff_dist_demix_db_' + CurrentTimeForFileName(false) + '.csv';
-      MergeCSVFiles(Merges,MergeName);
-      OpenNumberedGISDataBase(db,MergeName,true);
-   finally
-      EndDEMIXProcessing;
-   end;
-   {$If Defined(RecordDEMIX)} WriteLineToDebugFile('CreateFinalDB out, created ' + MergeName); {$EndIf}
-end;
-
-
 procedure MergeCSVtoCreateFinalDB(CSVdir : PathStr; FileDescription,dbName : shortstring);
 var
    Areas,Merges,Missing : tStringList;
@@ -1096,54 +1064,6 @@ begin
 end;
 
 
-
-procedure FindTilesInAreaForCoast;
-const
-   FilterHeight : array[2..4] of float64  = (120,80,10);
-var
-   i,j,DEM,DB : integer;
-   Fixed : int64;
-   AreasWanted : tStringList;
-   Findings : tStringList;
-   aLine,AreaName : shortstring;
-   fName : PathStr;
-begin {FindTilesInAreaForCoast}
-   {$IfDef RecordDEMIX} WriteLineToDebugFile('Start FindTilesInAreaForCoast'); {$EndIf}
-   try
-      GetDEMIXpaths;
-      AreasWanted := DEMIX_AreasWanted;
-      Findings := tStringList.Create;
-      Findings.Add('AREA,COUNTRY,ALL_75,ALL_50,ALL_25,U120_75,U120_50,U120_25,U80_75,U80_50,U80_25,U10_75,U10_50,U10_25');
-      for i := 0 to pred(AreasWanted.Count) do begin
-         AreaName := AreasWanted.Strings[i];
-         aLine := AreaName + ',' + GetCountryForArea(AreaName);
-         wmdem.SetPanelText(1,'Area: ' + IntToStr(succ(i)) + '/' + IntToStr(AreasWanted.Count) + '  ' + AreaName);
-         fName := DEMIX_Ref_1sec + AreaName + '_dtm' + Ref1SecPointStr + '.tif';
-         DEM := OpenNewDEM(fName);
-         for j := 1 to 4 do begin
-            if (j > 1) then DEMGlb[DEM].MarkAboveMissing(FilterHeight[j],Fixed,false);
-            DB := DEMIXtileFill(DEM,DEMGlb[DEM].DEMBoundBoxGeo,false);
-            GISdb[DB].ApplyGISFilter('GRID_FULL>' + IntToStr(75));
-            aline := aLine + ',' + IntToStr(GISdb[DB].MyData.FiltRecsInDB);
-            GISdb[DB].ApplyGISFilter('GRID_FULL>' + IntToStr(50));
-            aline := aLine + ',' + IntToStr(GISdb[DB].MyData.FiltRecsInDB);
-            GISdb[DB].ApplyGISFilter('GRID_FULL>' + IntToStr(25));
-            aline := aLine + ',' + IntToStr(GISdb[DB].MyData.FiltRecsInDB);
-            CloseSingleDB(db);
-         end;
-         Findings.Add(aline);
-         CloseSingleDEM(DEM);
-      end;
-      fName := MDtempDir + 'estimated_area_tiles_by_elevation.dbf';
-      StringList2CSVtoDB(Findings,fName);
-      AreasWanted.Destroy;
-   finally;
-      EndDEMIXProcessing;
-   end;
-   {$IfDef RecordDEMIX} WriteLineToDebugFile('End FindTilesInAreaForCoast'); {$EndIf}
-end;
-
-
 procedure AddCountryColorToDB(DBonTable : integer);
 var
    OneTile : shortstring;
@@ -1177,19 +1097,21 @@ var
    i : integer;
 begin
    {$IfDef RecordDEMIX} WriteLineToDebugFile('AddTileCharacteristics'); {$EndIf}
-
    GetDEMIXpaths(true);
    GISdb[DBonTable].ClearLinkTable(true);
-   theFields := tStringList.Create;
-   for I := 1 to NumTileCharacters do theFields.Add(TileCharacters[i]);
-   theFields.Add('COUNTRY');
 
    OneTile := GISdb[DBonTable].MyData.GetFieldByNameAsString('DEMIX_TILE');
-
    if not FileExists(MDdef.DEMIX_tile_chars_fname) then begin
       MDdef.DEMIX_tile_chars_fname := DEMIX_final_DB_dir;
       if not GetExistingFileName('DEMIX tile characteristics','*.dbf',MDdef.DEMIX_tile_chars_fname) then exit;
    end;
+
+   theFields := tStringList.Create;
+   for I := 1 to NumTileCharacters do begin
+      theFields.Add(TileCharacters[i]);
+   end;
+   theFields.Add('COUNTRY');
+
 
    GISdb[DBonTable].dbOpts.LinkTableName := MDdef.DEMIX_tile_chars_fname;
 
@@ -1276,7 +1198,6 @@ begin
           GISdb[DBonTable].ApplyGISFilter(AddAndIfNeeded(BaseFilter) + 'CRITERION=' + QuotedStr(Criteria.Strings[i]));
           GISdb[DBonTable].EmpSource.Enabled := false;
           MomentVar := GISdb[DBonTable].GetFieldStatistics(aField);
-          //Tol := GISdb[DBonTable].MyData.GetFieldByNameAsFloat('TOLERANCE');
           Tol := CriterionTieTolerance('TOLERANCE');
           Findings.Add(Criteria.Strings[i] + ',' + RealToString(MomentVar.MinZ,-12,-6)  + ',' +
                                                    RealToString(MomentVar.PC5,-12,-6)  + ',' +
@@ -1306,12 +1227,14 @@ var
    Eval,MaxEval,MinEval : float32;
    Criterion,DEM : shortstring;
 begin
-   if GISdb[DBonTable].MyData.FieldExists('EVAL_RANGE') and GISdb[DBonTable].MyData.FieldExists('BEST_EVAL') then begin
+   if GISdb[DBonTable].MyData.FieldExists('EVAL_RANGE') and GISdb[DBonTable].MyData.FieldExists('LOW_EVAL') and GISdb[DBonTable].MyData.FieldExists('HIGH_EVAL')then begin
       if not AnswerIsYes('Redo') then exit;
    end;
    SetColorForProcessing;
+   HeavyDutyProcessing := true;
    GISdb[DBonTable].AddFieldToDataBase(ftFloat,'EVAL_RANGE',12,6);
-   GISdb[DBonTable].AddFieldToDataBase(ftFloat,'BEST_EVAL',12,6);
+   GISdb[DBonTable].AddFieldToDataBase(ftFloat,'LOW_EVAL',12,6);
+   GISdb[DBonTable].AddFieldToDataBase(ftFloat,'HIGH_EVAL',12,6);
    GISDb[DBonTable].ClearGISFilter;
    GISDb[DBonTable].EmpSource.Enabled := false;
    j := 0;
@@ -1331,12 +1254,14 @@ begin
             end;
          end;
          GISDb[DBonTable].MyData.Edit;
-         GISDb[DBonTable].MyData.SetFieldByNameAsFloat('BEST_EVAL',MinEval);
+         GISDb[DBonTable].MyData.SetFieldByNameAsFloat('LOW_EVAL',MinEval);
+         GISDb[DBonTable].MyData.SetFieldByNameAsFloat('HIGH_EVAL',MaxEval);
          GISDb[DBonTable].MyData.SetFieldByNameAsFloat('EVAL_RANGE',MaxEval-MinEval);
       end;
       GISDb[DBonTable].MyData.Next;
    end;
    GISDb[DBonTable].ShowStatus;
+   HeavyDutyProcessing := false;
    wmdem.SetPanelText(3,'');
    SetColorForWaiting;
 end;

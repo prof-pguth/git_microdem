@@ -934,7 +934,6 @@ type
     Bestbysortedgeomorphometry1: TMenuItem;
     Stackedpercentages1: TMenuItem;
     AlphabetizefieldwithCSVsubfields1: TMenuItem;
-    iesbyopinions1: TMenuItem;
    //Wins1: TMenuItem;
     LoadthisDEM1: TMenuItem;
     Updatestatus1: TMenuItem;
@@ -1043,7 +1042,6 @@ type
     Addstringtoendofeachrecord1: TMenuItem;
     //AddDEMIXUTMtilename1: TMenuItem;
     Cret1: TMenuItem;
-    N52: TMenuItem;
     //FindmisplacedGEDTMv12testDEMs1: TMenuItem;
     Capitalize1: TMenuItem;
     N59: TMenuItem;
@@ -1094,8 +1092,8 @@ type
     BothHRDEMandGDEMcomparisons1: TMenuItem;
     VerifyDTMDSMpairmatch1: TMenuItem;
     Addcountrycolors1: TMenuItem;
-    Cleanupdoublecountriesintilenames1: TMenuItem;
-    Cleanupdoublecountryintilenames1: TMenuItem;
+    //Cleanupdoublecountriesintilenames1: TMenuItem;
+    //Cleanupdoublecountryintilenames1: TMenuItem;
     Addcountrycolors2: TMenuItem;
     N64: TMenuItem;
     Powerlawgraphs1: TMenuItem;
@@ -1106,13 +1104,9 @@ type
     ByFORESTPC1: TMenuItem;
     Clusters1: TMenuItem;
     CompareCOPtopointandareareferenceDEMs1: TMenuItem;
-    BestreferenceDEMforCOP1: TMenuItem;
     AbsoluteValue1: TMenuItem;
-    BestreferenceDEMforALOS1: TMenuItem;
     AddDSMDTM1m1: TMenuItem;
-    BestrefrenceDEMs1: TMenuItem;
-    Both2: TMenuItem;
-    GraphwheretilebestrepresentsDSMorDTM1: TMenuItem;
+    //GraphwheretilebestrepresentsDSMorDTM1: TMenuItem;
     MapcomparingtestDEMtoDSMandDTM1: TMenuItem;
     Linearfitfortileslopeversusresolution1: TMenuItem;
     PredictedDTMslopes1: TMenuItem;
@@ -1135,6 +1129,8 @@ type
     DTM3: TMenuItem;
     DSM2: TMenuItem;
     DownloadGEM15DTM1: TMenuItem;
+    LoadalltestandreferenceDEMs15m1: TMenuItem;
+    Addwinnersandties1: TMenuItem;
     procedure N3Dslicer1Click(Sender: TObject);
     procedure Shiftpointrecords1Click(Sender: TObject);
     procedure Creategrid1Click(Sender: TObject);
@@ -1828,7 +1824,6 @@ type
     procedure Stackedpercentages1Click(Sender: TObject);
     procedure Deleterecord1Click(Sender: TObject);
     procedure AlphabetizefieldwithCSVsubfields1Click(Sender: TObject);
-    procedure iesbyopinions1Click(Sender: TObject);
     procedure LoadthisDEM1Click(Sender: TObject);
     procedure Updatestatus1Click(Sender: TObject);
     procedure Averagebylatitude1Click(Sender: TObject);
@@ -1939,20 +1934,17 @@ type
     procedure VerifyDTMDSMpairmatch1Click(Sender: TObject);
     procedure Addcountrycolors1Click(Sender: TObject);
     procedure BitBtn25Click(Sender: TObject);
-    procedure Cleanupdoublecountriesintilenames1Click(Sender: TObject);
-    procedure Cleanupdoublecountryintilenames1Click(Sender: TObject);
+    //procedure Cleanupdoublecountriesintilenames1Click(Sender: TObject);
+    //procedure Cleanupdoublecountryintilenames1Click(Sender: TObject);
     procedure Addcountrycolors2Click(Sender: TObject);
     procedure GDEMaveragetileslopeCSV1Click(Sender: TObject);
     procedure CreateDBwithlinearfitforalltilesandDEMs1Click(Sender: TObject);
     procedure ByAVGSLOPE1Click(Sender: TObject);
     procedure ByBARRENPC1Click(Sender: TObject);
     procedure ByFORESTPC1Click(Sender: TObject);
-    procedure BestreferenceDEMforCOP1Click(Sender: TObject);
     procedure AbsoluteValue1Click(Sender: TObject);
-    procedure BestreferenceDEMforALOS1Click(Sender: TObject);
     procedure AddDSMDTM1m1Click(Sender: TObject);
-    procedure Both2Click(Sender: TObject);
-    procedure GraphwheretilebestrepresentsDSMorDTM1Click(Sender: TObject);
+    //procedure GraphwheretilebestrepresentsDSMorDTM1Click(Sender: TObject);
     procedure CompareCOPtopointandareareferenceDEMs1Click(Sender: TObject);
     procedure MapcomparingtestDEMtoDSMandDTM1Click(Sender: TObject);
     procedure Linearfitfortileslopeversusresolution1Click(Sender: TObject);
@@ -1970,6 +1962,9 @@ type
     procedure DTM3Click(Sender: TObject);
     procedure DSM2Click(Sender: TObject);
     procedure DownloadGEM15DTM1Click(Sender: TObject);
+    procedure LoadalltestandreferenceDEMs15m1Click(Sender: TObject);
+    procedure Addwinnersandties1Click(Sender: TObject);
+   // procedure CopHeadtoheadrecord1Click(Sender: TObject);
   private
     procedure PlotSingleFile(fName : PathStr; xoff,yoff : float64);
     procedure SetUpLinkGraph;
@@ -3472,7 +3467,6 @@ var
    fName : ShortString;
 begin
    {$IfDef RecordDBGrid1DrawColumnCell} WriteLineToDebugFile('Tdbtablef.DBGrid1DblClick'); {$EndIf}
-   with GISdb[DBonTable] do begin
        if (Panel7.Visible and (RadioGroup2.ItemIndex <> 0)) then begin
           case RadioGroup2.ItemIndex of
              1 : EditPointSymbol1Click(EditPointSymbol1);
@@ -3498,48 +3492,49 @@ begin
 
       {$IfDef RecordDataBaseImage} if ImagePresent then WriteLineToDebugFile('Image name: ' + GetFieldByNameAsString('IMAGE')) else WriteLineToDebugFile('Images not present'); {$EndIf}
       RecordDisplay1.Visible := Sender = DBGrid1;
-      Satelliteaddreflectance1.Visible := (TheMapOwner <> Nil) and ValidSatImage(TheMapOwner.MapDraw.SATonMap);
+      Satelliteaddreflectance1.Visible := (GISdb[DBonTable].TheMapOwner <> Nil) and ValidSatImage(GISdb[DBonTable].TheMapOwner.MapDraw.SATonMap);
 
       ThisShapeType := 0;
-      if ItsAGroupingFile then ThisShapeType := GISdb[DBonTable].MyData.GetFieldByNameAsInteger('SHAPE_TYPE');
+      if GISdb[DBonTable].ItsAGroupingFile then ThisShapeType := GISdb[DBonTable].MyData.GetFieldByNameAsInteger('SHAPE_TYPE');
 
       Editrecord1.Visible := CheckBox1.Checked;
-      EditPointSymbol1.Visible := ItsFanFile or ((ThisShapeType in [0,1,11]) and GISdb[DBonTable].PointSymbolFieldsPresent);
+      EditPointSymbol1.Visible := GISdb[DBonTable].ItsFanFile or ((ThisShapeType in [0,1,11]) and GISdb[DBonTable].PointSymbolFieldsPresent);
       Editlineweightandcolor1.Visible := ((ThisShapeType in [0,3,13]) and GISdb[DBonTable].LineColorPresent);
-      Editfillpattern1.Visible :=  (ThisShapeType in [0,5,15]) and AreaFillPresent;
-      Editpointlocation1.Visible := (LatLongFieldsPresent) or ItsFanFile{ or ItsSymbolFile};
-      Monthlywinds1.Visible := (DBonTable = WindsDB) or StrUtils.AnsiContainsText(UpperCase(DBName),'WIND') ;
-
-      Map1.Visible := (TheMapOwner <> Nil);
-      RecenterMapOnRecord1.Visible := (theMapOwner <> Nil);
-      Highlightrecordonmap1.Visible := (theMapOwner <> Nil);
-      Horizonblocking1.Visible := (theMapOwner <> Nil) and ValidDEM(TheMapOwner.MapDraw.DEMonMap);
-      Movie1.Visible := GISdb[DBonTable].MyData.FieldExists('MOVIE') and (MyData.GetFieldByNameAsString('MOVIE') <> '');
+      Editfillpattern1.Visible :=  (ThisShapeType in [0,5,15]) and GISdb[DBonTable].AreaFillPresent;
+      Editpointlocation1.Visible := (GISdb[DBonTable].LatLongFieldsPresent) or GISdb[DBonTable].ItsFanFile{ or ItsSymbolFile};
+      Monthlywinds1.Visible := (DBonTable = WindsDB) or StrUtils.AnsiContainsText(UpperCase(GISdb[DBonTable].DBName),'WIND') ;
+      Map1.Visible := (GISdb[DBonTable].TheMapOwner <> Nil);
+      RecenterMapOnRecord1.Visible := (GISdb[DBonTable].theMapOwner <> Nil);
+      Highlightrecordonmap1.Visible := (GISdb[DBonTable].theMapOwner <> Nil);
+      Horizonblocking1.Visible := (GISdb[DBonTable].theMapOwner <> Nil) and ValidDEM(GISdb[DBonTable].TheMapOwner.MapDraw.DEMonMap);
+      Movie1.Visible := GISdb[DBonTable].MyData.FieldExists('MOVIE') and (GISdb[DBonTable].MyData.GetFieldByNameAsString('MOVIE') <> '');
       Movie2.Visible := Movie1.Visible;
-      Deleterecord1.Visible := (CheckBox1.Checked) or ItsFanFile;
+      Deleterecord1.Visible := (CheckBox1.Checked) or GISdb[DBonTable].ItsFanFile;
 
-      StationTimeSeries1.Visible := TimeSeriesPresent;
-      Stratigraphiccolumn1.Visible := StratColPresent;
+      StationTimeSeries1.Visible := GISdb[DBonTable].TimeSeriesPresent;
+      Stratigraphiccolumn1.Visible := GISdb[DBonTable].StratColPresent;
       PlotXYFile1.Visible := GISdb[DBonTable].MyData.FieldExists('XY_FILE');
       Datastatistics1.Visible := StationTimeSeries1.Visible or Stratigraphiccolumn1.Visible or PlotXYFile1.Visible;
       Create1.Visible := (MDDef.ProgramOption = ExpertProgram) and (TotalNumOpenDatabase > 1);
 
       EditRecord1.Visible := CheckBox1.Checked;
-      ColorPoint1.Visible := (ColorPresent or RGBColorPresent);
-      EditFont1.Visible := FontFieldExists;
-      KeyboardNewPointLocation1.Visible := (LatLongFieldsPresent) or ItsFanFile;
+      ColorPoint1.Visible := (GISdb[DBonTable].ColorPresent or GISdb[DBonTable].RGBColorPresent);
+      EditFont1.Visible := GISdb[DBonTable].FontFieldExists;
+      KeyboardNewPointLocation1.Visible := (GISdb[DBonTable].LatLongFieldsPresent) or GISdb[DBonTable].ItsFanFile;
+   with GISdb[DBonTable] do begin
 
-      AssociateImage1.Visible := CheckBox1.Checked and ImagePresent;
-      WWW1.Visible := WWWPresent and (MyData.GetFieldByNameAsString(WWWFieldNames[1]) <> '');
-      PerspectiveView1.Visible := CameraOrientationExists and ItsaPointDB and (TheMapOwner <> Nil) and ValidDEM(TheMapOwner.MapDraw.DEMonMap);
+
+      AssociateImage1.Visible := CheckBox1.Checked and GISdb[DBonTable].ImagePresent;
+      WWW1.Visible := GISdb[DBonTable].WWWPresent and (MyData.GetFieldByNameAsString(GISdb[DBonTable].WWWFieldNames[1]) <> '');
+      PerspectiveView1.Visible := GISdb[DBonTable].CameraOrientationExists and GISdb[DBonTable].ItsaPointDB and (GISdb[DBonTable].TheMapOwner <> Nil) and ValidDEM(GISdb[DBonTable].TheMapOwner.MapDraw.DEMonMap);
       PanoramaView1.Visible := ItsAPointDB and (TheMapOwner <> Nil) and (TheMapOwner.MapDraw.DEMonMap <> 0);
       PasteCoordinatesFromClipboard1.Visible := ItsAPointDB and ClipBoard_Coords;
 
-      LineLength2.Visible := ItsAShapeFile and LineShapeFile(ShapeFileType);
-      CalculateArea1.Visible := ItsAShapeFile and AreaShapeFile(ShapeFileType);
-      Pointinrecord1.Visible := ItsAShapeFile and AreaShapeFile(ShapeFileType);
-      Calculateperimeter1.Visible := ItsAShapeFile and AreaShapeFile(ShapeFileType);
-      CalculateVolume1.Visible := ItsAShapeFile and AreaShapeFile(ShapeFileType) and ((theMapOwner <> Nil) and ValidDEM(TheMapOwner.MapDraw.DEMonMap));
+      LineLength2.Visible := GISdb[DBonTable].ItsAShapeFile and LineShapeFile(GISdb[DBonTable].ShapeFileType);
+      CalculateArea1.Visible := GISdb[DBonTable].ItsAShapeFile and AreaShapeFile(GISdb[DBonTable].ShapeFileType);
+      Pointinrecord1.Visible := GISdb[DBonTable].ItsAShapeFile and AreaShapeFile(GISdb[DBonTable].ShapeFileType);
+      Calculateperimeter1.Visible := GISdb[DBonTable].ItsAShapeFile and AreaShapeFile(GISdb[DBonTable].ShapeFileType);
+      CalculateVolume1.Visible := GISdb[DBonTable].ItsAShapeFile and AreaShapeFile(GISdb[DBonTable].ShapeFileType) and ((GISdb[DBonTable].theMapOwner <> Nil) and ValidDEM(GISdb[DBonTable].TheMapOwner.MapDraw.DEMonMap));
 
       RecordCoordinates1.Visible := ItsAPointDB or LatLongFieldsPresent or XYZFile or ItsAShapeFile;
       Recordboundingbox1.Visible := (ItsAShapeFile and LineOrAreaShapeFile(ShapeFileType));
@@ -3575,7 +3570,6 @@ begin
       AddXYbox1.Visible := GISdb[DBonTable].MyData.FieldExists('X1') and GISdb[DBonTable].MyData.FieldExists('Y2') and GISdb[DBonTable].MyData.FieldExists('X3') and GISdb[DBonTable].MyData.FieldExists('Y4');
 
       DTMDSMcomparison1.Visible := DEMIX_HRDEM_DB(dbOnTable) or DEMIX_GDEM_DB(dbOnTable);
-      //OpenHRDEMDSMDTMLandcover1.Visible := DEMIX_HRDEM_DB(dbOnTable);
       HRDEMslopeandslopedifferencemaps1.Visible := DEMIX_HRDEM_DB(dbOnTable);
       hinnedslopeandslopedifferencemaps1.Visible := DEMIX_HRDEM_DB(dbOnTable);
       DEMIX2.Visible := GISdb[DBonTable].IsThisDEMIXdatabase;
@@ -3770,12 +3764,8 @@ var
 begin
    if ValidDB(DBonTable) then begin
       Areasinclusters1.Visible := GISdb[DBonTable].MyData.FieldExists('AREA') and GISdb[DBonTable].MyData.FieldExists('CLUSTER');
-
       OpenDEMIXgraphs1.Visible := GISdb[DBonTable].MyData.FieldExists('CRITERION');
-      //SummarybestCOPreferenceDEM1.Enabled := GISdb[DBonTable].MyData.FieldExists('BEST_ALL');
-      BestreferenceDEMforCOP1.Enabled := CheckDEMIXdbType(dbOnTable,dbType,[ddtTileStats],'');
-      BestreferenceDEMforALOS1.Enabled := BestreferenceDEMforCOP1.Enabled;
-      GraphwheretilebestrepresentsDSMorDTM1.Visible := GISdb[DBonTable].MyData.FieldExists('WHO_TIES') and GISdb[DBonTable].MyData.FieldExists('DSM_OR_DTM');
+      //GraphwheretilebestrepresentsDSMorDTM1.Visible := GISdb[DBonTable].MyData.FieldExists('WHO_TIES') and GISdb[DBonTable].MyData.FieldExists('DSM_OR_DTM');
       DEMIX1Click(Sender);
    end;
 end;
@@ -3825,27 +3815,6 @@ begin
    ShowStatus;
 end;
 
-
-(*
-procedure Tdbtablef.SetMultipleFilters;
-
-   procedure DoOne(var ComboBox : tComboBox; aLabel : tlabel; fName : PathStr);
-   begin
-      aLabel.Caption := fName;
-      GISdb[DBonTable].FillComboBoxFromField(ComboBox,fName);
-      ComboBox.Enabled := true;
-      ComboBox.Visible := fName <> '';
-      WriteLineToDebugFile(fname + '=' + IntToStr(ComboBox.Items.Count));
-   end;
-
-begin
-   GroupBox1.Visible := true;
-   DoOne(ComboBox4,Label4,ffName1);
-   DoOne(ComboBox5,Label5,ffName2);
-   DoOne(ComboBox6,Label6,ffName3);
-   DoOne(ComboBox7,Label7,ffName4);
-end;
-*)
 
 procedure Tdbtablef.FormCreate(Sender: TObject);
 begin
@@ -4786,14 +4755,6 @@ end;
 
 
 
-procedure Tdbtablef.Both2Click(Sender: TObject);
-begin
-{$IfDef IncludeRetired}
-   FindBestReferenceDEM(dbOnTable,'ALOS');
-   FindBestReferenceDEM(dbOnTable,'COP');
-{$EndIf}
-end;
-
 procedure Tdbtablef.BothHRDEMandGDEMcomparisons1Click(Sender: TObject);
 begin
    MakeCSVforHRDEMComparison(DBonTable);
@@ -5395,27 +5356,6 @@ begin
    end;
 end;
 
-(*
-procedure Tdbtablef.AddDEMIXUTMtilename1Click(Sender: TObject);
-var
-   tName : shortstring;
-   Lat,Long : float64;
-begin
-   if GISdb[DBonTable].MyData.FieldExists('DEMIX_TILE') then GISdb[DBonTable].MyData.TrimField('DEMIX_TILE',20)
-   else GISdb[DBonTable].AddFieldToDataBase(ftString,'DEMIX_TILE',20);
-   GISdb[DBonTable].EmpSource.Enabled := false;
-   GISdb[DBonTable].MyData.First;
-   while not GISdb[DBonTable].MyData.eof do begin
-      if GISdb[DBonTable].MyData.ValidLatLongFromTable(Lat,Long) then begin
-         tname := GetUTM_DEMIXTile(Lat,Long);
-         GISdb[DBonTable].MyData.Edit;
-         GISdb[DBonTable].MyData.SetFieldByNameAsString('DEMIX_TILE',tName);
-      end;
-      GISdb[DBonTable].MyData.Next;
-   end;
-   ShowStatus;
-end;
-*)
 
 procedure Tdbtablef.AddDISTANCEAZIMUTHfields1Click(Sender: TObject);
 var
@@ -6187,6 +6127,53 @@ begin
    AddUTMcoordfields1Click(Sender);
 end;
 
+procedure Tdbtablef.Addwinnersandties1Click(Sender: TObject);
+var
+   Results,DEMs : tStringList;
+   aLine,DEM : shortstring;
+   i,FieldLength : integer;
+   Tolerance : float32;
+begin
+   HeavyDutyProcessing := true;
+   SetColorForProcessing;
+   Get_DEMIX_CriteriaToleranceFName(dbOnTable);
+   Results := tStringList.Create;
+   GISdb[DBonTable].ClearGISFilter;
+   FilterOutSignedCriteria(DBonTable);
+   GISdb[DBonTable].EmpSource.Enabled := false;
+   ShowHourglassCursor;
+   DEMs := DEMsInDB(DBonTable);
+
+   FieldLength := 0;
+   while not GISdb[DBonTable].MyData.eof do begin
+       Tolerance := CriterionTieTolerance(GISdb[DBonTable].MyData.GetFieldByNameAsString('CRITERION'));
+       if Tolerance < -999 then aline := ''
+       else aLine := WinnerAndTies(DBonTable,DEMs,Tolerance);
+       Results.Add(aline);
+       if length(aline) > FieldLength then FieldLength := length(aline);
+       GISdb[DBonTable].MyData.Next;
+   end;
+   GISdb[DBonTable].MyData.InsureFieldPresentAndAdded(ftString,'WINNERS',FieldLength+2);
+   FilterOutSignedCriteria(DBonTable);
+   GISdb[DBonTable].EmpSource.Enabled := false;
+   i := 0;
+   while not GISdb[DBonTable].MyData.eof do begin
+      aline := Results.Strings[i];
+      GISdb[DBonTable].MyData.Edit;
+      GISdb[DBonTable].MyData.SetFieldByNameAsString('WINNERS',aline);
+      inc(i);
+      GISdb[DBonTable].MyData.Next;
+   end;
+   DEMs.Destroy;
+   Results.Destroy;
+   HeavyDutyProcessing := false;
+   GISdb[DBonTable].EmpSource.Enabled := true;
+   SetColorForWaiting;
+   GISdb[DBonTable].ClearGISFilter;
+   ShowDefaultCursor;
+end;
+
+
 procedure Tdbtablef.AddXYbox1Click(Sender: TObject);
 begin
    GraphDoing := gdBoxOutlineAdd;
@@ -6198,59 +6185,57 @@ var
    i,rc : integer;
 begin
    {$IfDef ExportCoords} WriteLineToDebugFile('Tdbtablef.AddXYZfromjoinedtable1Click'); {$EndIf}
-   //with GISdb[DBonTable] do begin
-      GISdb[DBonTable].ClearGISFilter;
-      MissingBins := tStringList.Create;
-      MissingBins.Sorted := true;
-      MissingBins.Duplicates := dupIgnore;
-      if GISdb[DBonTable].MyData.FieldExists('X') and GISdb[DBonTable].MyData.FieldExists('Y') and GISdb[DBonTable].MyData.FieldExists('Z') then begin
-         if AnswerIsYes('Clear XYZ fields') then begin
-             GISdb[DBonTable].FillFieldWithValue('X','');
-             GISdb[DBonTable].FillFieldWithValue('Y','');
-             GISdb[DBonTable].FillFieldWithValue('Z','');
-         end;
-      end
-      else GISdb[DBonTable].AddXYZfields;
+   GISdb[DBonTable].ClearGISFilter;
+   MissingBins := tStringList.Create;
+   MissingBins.Sorted := true;
+   MissingBins.Duplicates := dupIgnore;
+   if GISdb[DBonTable].MyData.FieldExists('X') and GISdb[DBonTable].MyData.FieldExists('Y') and GISdb[DBonTable].MyData.FieldExists('Z') then begin
+      if AnswerIsYes('Clear XYZ fields') then begin
+          GISdb[DBonTable].FillFieldWithValue('X','');
+          GISdb[DBonTable].FillFieldWithValue('Y','');
+          GISdb[DBonTable].FillFieldWithValue('Z','');
+      end;
+   end
+   else GISdb[DBonTable].AddXYZfields;
+   GISdb[DBonTable].EmpSource.Enabled := false;
+   FieldsInDB := Nil;
+   FieldsInDB := GISdb[DBonTable].MyData.ListUniqueEntriesInDB(GISdb[DBonTable].dbOpts.LinkFieldThisDB);
+   ShowHourglassCursor;
+   rc := FieldsInDB.Count;
+   StartProgress('Add xyz');
+   for i := 0 to pred(FieldsInDB.Count) do begin
+      UpdateProgressBar(i/rc);
       GISdb[DBonTable].EmpSource.Enabled := false;
-      FieldsInDB := Nil;
-      FieldsInDB := GISdb[DBonTable].MyData.ListUniqueEntriesInDB(GISdb[DBonTable].dbOpts.LinkFieldThisDB);
-      ShowHourglassCursor;
-      rc := FieldsInDB.Count;
-      StartProgress('Add xyz');
-      for i := 0 to pred(FieldsInDB.Count) do begin
-         UpdateProgressBar(i/rc);
-         GISdb[DBonTable].EmpSource.Enabled := false;
-         GISdb[DBonTable].dbOpts.MainFilter := GISdb[DBonTable].dbOpts.LinkFieldThisDB + '=' + QuotedStr(trim(FieldsInDB.Strings[i]));
-         GISdb[DBonTable].AssembleGISFilter;
-         {$IfDef ExportCoords} WriteLineToDebugFile('MyData filter=' + GISdb[DBonTable].MyData.Filter  + '  ' + IntToStr(i) + '/' + IntToStr(pred(FieldsInDB.Count) )); {$EndIf}
+      GISdb[DBonTable].dbOpts.MainFilter := GISdb[DBonTable].dbOpts.LinkFieldThisDB + '=' + QuotedStr(trim(FieldsInDB.Strings[i]));
+      GISdb[DBonTable].AssembleGISFilter;
+      {$IfDef ExportCoords} WriteLineToDebugFile('MyData filter=' + GISdb[DBonTable].MyData.Filter  + '  ' + IntToStr(i) + '/' + IntToStr(pred(FieldsInDB.Count) )); {$EndIf}
 
-         GISdb[DBonTable].LinkTable.ApplyFilter(GISdb[DBonTable].dbOpts.LinkFieldOtherDB + '=' + QuotedStr(FieldsInDB.Strings[i]));
-         if (GISdb[DBonTable].LinkTable.RecordCount=0) then begin
-            {$IfDef ExportCoords} WriteLineToDebugFile('No bin for ' + FieldsInDB.Strings[i]); {$EndIf}
-            MissingBins.Add(FieldsInDB.Strings[i]);
-         end
-         else if (GISdb[DBonTable].LinkTable.RecordCount < GISdb[DBonTable].MyData.RecordCount) then begin
-            {$IfDef ExportCoords} WriteLineToDebugFile('Insufficent XYZ for ' + FieldsInDB.Strings[i]); {$EndIf}
-         end
-         else begin
-            {$IfDef ExportCoords} WriteLineToDebugFile('MyData recs=' + IntToStr(MyData.RecordCount) + '   LinkData recs=' + IntToStr(LinkTable.RecordCount)); {$EndIf}
-            while not GISdb[DBonTable].MyData.eof do begin
-               GISdb[DBonTable].MyData.Edit;
-               GISdb[DBonTable].MyData.SetFieldByNameAsFloat('X',GISdb[DBonTable].LinkTable.GetFieldByNameAsFloat('X'));
-               GISdb[DBonTable].MyData.SetFieldByNameAsFloat('Y',GISdb[DBonTable].LinkTable.GetFieldByNameAsFloat('Y'));
-               GISdb[DBonTable].MyData.SetFieldByNameAsFloat('Z',GISdb[DBonTable].LinkTable.GetFieldByNameAsFloat('Z'));
-               GISdb[DBonTable].MyData.Next;
-               GISdb[DBonTable].LinkTable.Next;
-            end;
+      GISdb[DBonTable].LinkTable.ApplyFilter(GISdb[DBonTable].dbOpts.LinkFieldOtherDB + '=' + QuotedStr(FieldsInDB.Strings[i]));
+      if (GISdb[DBonTable].LinkTable.RecordCount=0) then begin
+         {$IfDef ExportCoords} WriteLineToDebugFile('No bin for ' + FieldsInDB.Strings[i]); {$EndIf}
+         MissingBins.Add(FieldsInDB.Strings[i]);
+      end
+      else if (GISdb[DBonTable].LinkTable.RecordCount < GISdb[DBonTable].MyData.RecordCount) then begin
+         {$IfDef ExportCoords} WriteLineToDebugFile('Insufficent XYZ for ' + FieldsInDB.Strings[i]); {$EndIf}
+      end
+      else begin
+         {$IfDef ExportCoords} WriteLineToDebugFile('MyData recs=' + IntToStr(MyData.RecordCount) + '   LinkData recs=' + IntToStr(LinkTable.RecordCount)); {$EndIf}
+         while not GISdb[DBonTable].MyData.eof do begin
+            GISdb[DBonTable].MyData.Edit;
+            GISdb[DBonTable].MyData.SetFieldByNameAsFloat('X',GISdb[DBonTable].LinkTable.GetFieldByNameAsFloat('X'));
+            GISdb[DBonTable].MyData.SetFieldByNameAsFloat('Y',GISdb[DBonTable].LinkTable.GetFieldByNameAsFloat('Y'));
+            GISdb[DBonTable].MyData.SetFieldByNameAsFloat('Z',GISdb[DBonTable].LinkTable.GetFieldByNameAsFloat('Z'));
+            GISdb[DBonTable].MyData.Next;
+            GISdb[DBonTable].LinkTable.Next;
          end;
       end;
-      FieldsInDB.Free;
-      GISdb[DBonTable].ClearGISFilter;
-      GISdb[DBonTable].LinkTable.ApplyFilter('');
-      EndProgress;
-      ShowStatus;
-      Petmar.DisplayAndPurgeStringList(MissingBins,'Missing bins');
-  // end;
+   end;
+   FieldsInDB.Free;
+   GISdb[DBonTable].ClearGISFilter;
+   GISdb[DBonTable].LinkTable.ApplyFilter('');
+   EndProgress;
+   ShowStatus;
+   Petmar.DisplayAndPurgeStringList(MissingBins,'Missing bins');
 end;
 
 
@@ -7146,11 +7131,6 @@ begin
     fName := ChangeFileExt(GISdb[DBonTable].DBFullName,'.csv');
     if Petmar.GetFileNameDefaultExt('Text file export','CSV|*.csv|Text|*.txt',fName) then begin
        GISdb[DBonTable].ExportToCSV(fName,ch,tf);
-(*
-       Report := GISdb[DBonTable].ExtractDBtoCSV(tf,ch);
-       Report.SaveToFile(fName);
-       Report.Free;
-*)
     end;
     ShowStatus;
 end;
@@ -9526,23 +9506,11 @@ procedure Tdbtablef.Keyboardnewpointlocation1Click(Sender: TObject);
 var
    Lat,Long : float64;
 begin
-   //with GISdb[DBonTable] do begin
-(*
-      if (GISdb[DBonTable].MyData.GetFieldByNameAsString(GISdb[DBonTable].LatFieldName) = '') or  (GISdb[DBonTable].MyData.GetFieldByNameAsString(GISdb[DBonTable].LongFieldName) = '') then begin
-         Lat := 0;
-         Long := 0;
-      end
-      else begin
-         Lat := GISdb[DBonTable].MyData.GetFieldByNameAsFloat(GISdb[DBonTable].LatFieldName);
-         Long := GISdb[DBonTable].MyData.GetFieldByNameAsFloat(GISdb[DBonTable].LongFieldName);
-      end;
-*)
       GISdb[DBonTable].GetLatLongToRepresentRecord(Lat,Long);
       GetLatLongDefault(GISdb[DBonTable].TheMapOwner.MapDraw.PrimMapProj,'revised location',Lat,Long);
       GISdb[DBonTable].MyData.Edit;
       GISdb[DBonTable].ChangeLatLongLocation(Lat,Long);
       GISdb[DBonTable].MyData.Post;
-   //end;
 end;
 
 
@@ -9663,6 +9631,8 @@ var
    tstr : shortstring;
 begin {procedure Tdbtablef.ShowStatus}
    {$IfDef RecordShowStatus} WriteLineToDebugFile('ShowStatus in, db=' + IntToStr(dbOnTable)); {$EndIf}
+   if HeavyDutyProcessing then exit;
+
    if (not FormWorking) and (Closing <> true) and ValidDB(DBonTable) then begin
       if GISdb[DBonTable].dbIsUnsaved then TStr := 'Unsaved--'
       else TStr := '';
@@ -10686,11 +10656,6 @@ begin
 end;
 
 
-procedure Tdbtablef.GraphwheretilebestrepresentsDSMorDTM1Click(Sender: TObject);
-begin
-   WhereIsItDSMorDTMorTie(dbOnTable);
-end;
-
 procedure Tdbtablef.Graphwithranges1Click(Sender: TObject);
 var
    ThisGraph : TThisbasegraph;
@@ -10768,6 +10733,7 @@ begin
    ChangeDEMNowDoing(InsertDBPoint);
    DBEditting := DBonTable;
 end;
+
 
 procedure Tdbtablef.Copycolumntoclipboard1Click(Sender: TObject);
 var
@@ -11706,14 +11672,6 @@ begin
 end;
 
 
-procedure Tdbtablef.iesbyopinions1Click(Sender: TObject);
-begin
-{$IfDef IncludeRetired}
-   TiesByOpinions(DBonTable);
-{$EndIf}
-end;
-
-
 procedure Tdbtablef.Includedebuglog1Click(Sender: TObject);
 begin
    Zipshapefile1Click(Sender);
@@ -12260,21 +12218,6 @@ begin
 end;
 
 
-procedure Tdbtablef.BestreferenceDEMforALOS1Click(Sender: TObject);
-begin
-{$IfDef IncludeRetired}
-   FindBestReferenceDEM(dbOnTable,'ALOS');
-{$EndIf}
-end;
-
-procedure Tdbtablef.BestreferenceDEMforCOP1Click(Sender: TObject);
-begin
-{$IfDef IncludeRetired}
-   FindBestReferenceDEM(dbOnTable,'COP');
-{$EndIf}
-end;
-
-
 procedure Tdbtablef.Showarearecords1Click(Sender: TObject);
 var
    Bitmap : tMyBitmap;
@@ -12429,6 +12372,20 @@ begin
 end;
 
 
+procedure Tdbtablef.LoadalltestandreferenceDEMs15m1Click(Sender: TObject);
+var
+   DEMdir : PathStr;
+   i : integer;
+   theFiles : tStringList;
+begin
+   DEMdir := ExtractFilePath(GISdb[dbOnTable].DBfullName) + GISdb[dbOnTable].MyData.GetFieldByNameAsString('AREA') + '\' +
+       GISdb[dbOnTable].MyData.GetFieldByNameAsString('DEMIX_TILE') + '\';
+   Petmar.FindMatchingFiles(DEMdir,'*.tif',theFiles);
+   for I := 0 to pred(theFiles.Count) do begin
+      OpenNewDEM(theFiles.Strings[i]);
+   end;
+end;
+
 procedure Tdbtablef.Loadfrommaplibrary1Click(Sender: TObject);
 const
    Extra = 0.0001;
@@ -12544,102 +12501,42 @@ end;
 
 procedure Tdbtablef.DownloadGEM15DTM1Click(Sender: TObject);
 const
-   Extra = 0.1;
+   Extra = 0.15;
 var
    Lat,Long : float64;
+   i : integer;
+   GetDSM : boolean;
    DownFName,LocalFile : PathStr;
-begin
-   while not GISdb[DBonTable].MyData.eof do begin
-      if GISdb[DBonTable].ValidLatLongFromTable(Lat,Long) then begin
-         gem_15_TileName(false,Lat,Long,DownFName,LocalFile);
-         gem_15_TileName(false,Lat+Extra,Long+Extra,DownFName,LocalFile);
-         gem_15_TileName(false,Lat-Extra,Long-Extra,DownFName,LocalFile);
-         gem_15_TileName(false,Lat+Extra,Long-Extra,DownFName,LocalFile);
-         gem_15_TileName(false,Lat-Extra,Long+Extra,DownFName,LocalFile);
 
-         //function GeotiffBoundingBoxGeo(fName : PathStr; var bb : sfBoundBox) : boolean;
-      end;
-      GISdb[DBonTable].MyData.Next;
-   end;
-end;
-
-procedure Tdbtablef.Cleanupdoublecountriesintilenames1Click(Sender: TObject);
-//some tile names have duplicate country codes, and I have been unable to find the problem
-//so this is a quick and dirty fix;
-var
-   Fixes,i : integer;
-   FixedCountries,FixedAreas : tStringList;
-   tStr : shortstring;
-
-   procedure OneField(fName : shortstring);
-   var
-      fn,bn,Area,Country : shortstring;
-
-      procedure UpdateResults;
-      begin
-            inc(fixes);
-            FixedAreas.Add('Area=' + Area + '  ' + fName + '=' + bn);
-            FixedCountries.Add(Country);
-      end;
-
+   procedure CheckCorners(GetDSM : boolean);
    begin
-      if GISdb[DBonTable].MyData.FieldExists(fName) then begin
-         fn := GISdb[DBonTable].MyData.GetFieldByNameAsString(fname);
-         bn := fn;
-         Area := UpperCase(GISdb[DBonTable].MyData.GetFieldByNameAsString('AREA'));
-         Country := UpperCase(GISdb[DBonTable].MyData.GetFieldByNameAsString('COUNTRY'));
-         if Copy(fn,1,3) = Copy(fn,4,3) then begin
-            Delete(fn,1,3);
-            GISdb[DBonTable].MyData.SetFieldByNameAsString(fname,fn);
-            UpdateResults;
-         end;
-         if AnsiContainsText(fn,Area) then begin
-            fn := StringReplace(fn,Area,Country, [rfReplaceAll,rfIgnoreCase]);
-            GISdb[DBonTable].MyData.SetFieldByNameAsString(fname,fn);
-            UpdateResults;
-         end;
-      end;
+      gem_15_TileName(GetDSM,Lat,Long,DownFName,LocalFile);
+      gem_15_TileName(GetDSM,Lat+Extra,Long+Extra,DownFName,LocalFile);
+      gem_15_TileName(GetDSM,Lat-Extra,Long-Extra,DownFName,LocalFile);
+      gem_15_TileName(GetDSM,Lat+Extra,Long-Extra,DownFName,LocalFile);
+      gem_15_TileName(GetDSM,Lat-Extra,Long+Extra,DownFName,LocalFile);
    end;
 
 
 begin
-   Fixes := 0;
-   FixedCountries := tStringList.Create;
-   FixedCountries.Sorted := true;
-   FixedCountries.Duplicates := dupIgnore;
-   FixedAreas := tStringList.Create;
-   FixedAreas.Sorted := true;
-   FixedAreas.Duplicates := dupIgnore;
+   SetColorForProcessing;
+   i := 0;
    GISdb[DBonTable].EmpSource.Enabled := false;
-   GISdb[DBonTable].ClearGISfilter;
    while not GISdb[DBonTable].MyData.eof do begin
-      GISdb[DBonTable].MyData.Edit;
-      OneField('DTM_NAME');
-      OneField('DSM_NAME');
-      OneField('DEMIX_TILE');
+      inc(i);
+      UpdateProgressBar(i/GISdb[DBonTable].MyData.FiltRecsInDB);
+      wmdem.SetPanelText(1,IntToStr(i) + '/' + IntToStr(GISdb[DBonTable].MyData.FiltRecsInDB));
+      if GISdb[DBonTable].ValidLatLongFromTable(Lat,Long) then begin
+         CheckCorners(true);
+         CheckCorners(false);
+      end;
       GISdb[DBonTable].MyData.Next;
    end;
+   wmdem.SetPanelText(1,'');
    GISdb[DBonTable].EmpSource.Enabled := true;
-   if (FixedCountries.Count > 0) then begin
-      tStr := 'Tile names fixed: ' + IntToStr(Fixes);
-      for i := 0 to pred(FixedCountries.Count) do begin
-         TStr := TStr + ' ' + FixedCountries.Strings[i];
-      end;
-      ShowInNotepadPlusPlus(FixedAreas,'Double_country_tiles');
-   end
-   else begin
-      FixedCountries.Destroy;
-      FixedAreas.Destroy;
-      TStr := 'No tile name issues';
-   end;
-   MessageToContinue(TStr);
+   SetColorForWaiting;
 end;
 
-
-procedure Tdbtablef.Cleanupdoublecountryintilenames1Click(Sender: TObject);
-begin
-   Cleanupdoublecountriesintilenames1Click(Sender);
-end;
 
 procedure Tdbtablef.Clearalldatabasesettings1Click(Sender: TObject);
 begin

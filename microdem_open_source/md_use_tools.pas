@@ -32,7 +32,7 @@ unit md_use_tools;
       //{$Define RecordReformat}
       //{$Define RecordMapProj}
       //{$Define RecordWBT_DEM}
-      {$Define RecordFFT}
+      //{$Define RecordFFT}
    {$Else}
    {$EndIf}
 {$EndIf}

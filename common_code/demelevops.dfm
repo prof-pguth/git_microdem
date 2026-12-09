@@ -6,21 +6,14 @@ inherited ElevOptionsForm: TElevOptionsForm
   ClientWidth = 332
   FormStyle = fsStayOnTop
   Position = poDefaultSizeOnly
-  StyleElements = [seFont, seClient, seBorder]
   OnClose = FormClose
   OnCreate = FormCreate
-  ExplicitWidth = 348
-  ExplicitHeight = 521
   TextHeight = 15
   inherited Bevel1: TBevel
     Left = 0
     Top = -5
     Width = 345
     Height = 450
-    ExplicitLeft = 0
-    ExplicitTop = -5
-    ExplicitWidth = 345
-    ExplicitHeight = 450
   end
   object Image1: TImage [1]
     Left = 222
@@ -49,15 +42,11 @@ inherited ElevOptionsForm: TElevOptionsForm
     Left = 23
     Top = 451
     OnClick = OKBtnClick
-    ExplicitLeft = 23
-    ExplicitTop = 451
   end
   inherited CancelBtn: TButton
     Left = 104
     Top = 451
     OnClick = CancelBtnClick
-    ExplicitLeft = 104
-    ExplicitTop = 451
   end
   object HelpBtn: TButton
     Left = 185

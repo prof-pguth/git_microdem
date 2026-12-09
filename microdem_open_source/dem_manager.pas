@@ -31,7 +31,7 @@ unit dem_manager;
       //{$Define RecordSatLoad}
       //{$Define RecordSimpleClose}
       //{$Define RecordSatDirOpen}
-      {$Define RecordClosingMaps}
+      //{$Define RecordClosingMaps}
    {$Else}
       //{$Define TimeLoadDEM}
    {$EndIf}
@@ -288,19 +288,21 @@ https://storage.googleapis.com/climate-and-sustainability/gem-15/p30_p40/ep35np3
 //second directory is for the 1x1 degree SW corner, long then lat
 }
 const
-   BaseDir = 'https://storage.googleapis.com/climate-and-sustainability/gem-15/';
+   BaseDir = 'https://storage.googleapis.com/climate-and-sustainability/gem-15_v1.1.0/';
    Ending = '/zall/mosaic.tif';
 var
   OneDegLat,OneDegLong,TenDegLat,TenDegLong,DEMtype,
   LatHemi,LongHemi,
   Lat10,Long10,Lat1,Long1 : ShortString;
+  LocalDir : PathStr;
 
-  procedure FixTenDeg(var DegLong : shortstring);
-  begin
-      if DegLong <> '0' then DegLong := DegLong + '0';
-  end;
+        procedure FixTenDeg(var DegLong : shortstring);
+        begin
+            if (DegLong <> '0') then DegLong := DegLong + '0';
+        end;
 
 begin
+   if GetDSM then DEMtype := 'dsm' else DEMtype := 'dtm';
    if (Lat > 0) then begin
       LatHemi := 'N';
       Lat10 := 'p';
@@ -332,13 +334,33 @@ begin
   end;
   FixTenDeg(TenDegLong);
   FixTenDeg(TenDegLat);
-   if GetDSM then DEMtype := 'dsm' else DEMtype := 'dtm';
-   DownFName := BaseDir + Lat10 + TenDegLat + '_' + Long10 + TenDegLong + '/' + Long1 + OneDegLong + Lat1 + OneDegLat + '/' + DEMtype + Ending;
-   LocalFile := MainMapData + 'indexed_data\dems\GEM15_' + DEMType + '\' + LatHemi + OneDegLat + LongHemi + OneDegLong + '.tif';
-   //writeLineToDebugFile(LatLongDegreeToString(Lat,Long,DecDegrees) + '  ' + DownFName + '  ' + LocalFile);
+  DownFName := BaseDir + Lat10 + TenDegLat + '_' + Long10 + TenDegLong + '/' + Long1 + OneDegLong + Lat1 + OneDegLat + '/' + DEMtype + Ending;
+
+
+   if (Lat > 0) then begin
+      OneDegLat := IntegerToString(trunc(Lat),2);
+      TenDegLat := IntegerToString(trunc(Lat / 10),2);
+   end
+   else begin
+      OneDegLat := IntegerToString(trunc(abs(Lat)),2);
+      TenDegLat := IntegerToString(succ(trunc(abs(Lat) / 10)),2);
+   end;
+   if (Long > 0) then begin
+      OneDegLong := IntegerToString(trunc(Long),3);
+      TenDegLong := IntegerToString(trunc(Long / 10),3);
+   end
+   else begin
+      OneDegLong := IntegerToString(succ(trunc(abs(Long))),3);
+      TenDegLong := IntegerToString(succ(trunc(abs(Long) / 10)),3);
+  end;
+
+   LocalDir := MainMapData + 'indexed_data\dems\GEM15_' + DEMType + '\' ;
+   SafeMakeDir(LocalDir);
+   LocalFile := LocalDir + LatHemi + OneDegLat + LongHemi + OneDegLong + '.tif';
+   ReplaceCharacter(LocalFile,' ','0');
    if not FileExists(LocalFile) then begin
       if not DownloadFileFromWeb(DownFName,LocalFile,false) then begin
-         HighlightInDebugFile('Failure: ' + LatLongDegreeToString(Lat,Long,DecDegrees) + '  ' + DownFName + '  ' + LocalFile);
+         HighlightInDebugFile('GEM-15 Failure: ' + LatLongDegreeToString(Lat,Long,DecDegrees) + '  ' + DownFName + '  ' + LocalFile);
       end;
    end;
 end;
@@ -495,10 +517,10 @@ end;
 
 procedure DEMHeaderTable;
 const
-   NumParams = 29;
+   NumParams = 30;
    Params : array[0..NumParams] of shortstring = ('DEM_NAME','DEM_USED','PRECISION','SPACE_UNIT','Z_UNITS','HEMISPHERE','NUM_COL','NUM_ROW',
         'PIXEL_IS','H_DATUM','VERT_DATUM','UTM_ZONE','MIN_Z','MAX_Z','X_SPACE','Y_SPACE','SW_CORNER_X','SW_CORNER_Y','WKT','GeoTIIF_3072',
-        'GeoTIIF_2048','SPACING_M','DEM_SIZE','PIXEL_GEOMETRY','FILE_SIZE','VOID_PERCENT','GRID_ELEVS','SW_X_SEC','SW_Y_SEC','DEM_FORMAT');
+        'GeoTIIF_2048','SPACING_M','DEM_SIZE','PIXEL_GEOMETRY','FILE_SIZE','VOID_PERCENT','GRID_ELEVS','SW_X_SEC','SW_Y_SEC','DEM_FORMAT','Missing_Data');
 var
    i,j,Decs : integer;
    DEMsWanted : tDEMbooleanArray;
@@ -562,6 +584,7 @@ var
                        else if (TStr = '.TIF') then TStr := 'Geotiff'
                        else TStr := 'Other';
                     end;
+               30 : TStr := IntToStr(DEMGlb[i].DEMheader.MissingValue);
             end;
             aLine := aline + ',' + tStr;
          end;
@@ -1707,7 +1730,7 @@ begin
    HighLightInDebugFile(why);
    for i := 1 to MaxDEMDataSets do begin
       if ValidDEM(i) then begin
-         writeLineToDebugFile(IntegerToString(i,5) + '  ' + DEMGlb[i].AreaName + '  (' + DEMGlb[i].ColsRowsString + '  ' +  DEMGlb[i].DemSizeStringMB + ')');
+         writeLineToDebugFile(IntegerToString(i,5) + '  ' + DEMGlb[i].AreaName + '  (' + DEMGlb[i].ColsRowsString + DEMGlb[i].DemSizeMB + ')');
       end;
    end;
 end;
@@ -1749,7 +1772,7 @@ begin
       Result.Add('DEMs/grids open (n=' + IntToStr(NumDEMsOpen) + ')');
       for i := 1 to MaxDEMDataSets do begin
          if ValidDEM(i) then begin
-            Result.Add(IntegerToString(i,5) + ' ' + DEMGlb[i].AreaName + ' (' + DEMGlb[i].ColsRowsString + ' ' +  DEMGlb[i].DemSizeStringMB + ' ' + DEMGlb[i].zRange + DEMGlb[i].HorizontalDEMSpacing + ')');
+            Result.Add(IntegerToString(i,5) + ' ' + DEMGlb[i].AreaName + ' (' + DEMGlb[i].ColsRowsString + DEMGlb[i].DemSizeMB + ' ' + DEMGlb[i].zRange + DEMGlb[i].HorizontalDEMSpacing + ')');
          end;
       end;
    end;
@@ -1849,7 +1872,6 @@ var
              MapOwner.FullMapSpeedButton.Enabled := true;
           end;
        end;
-
 
 begin
    try
@@ -2026,7 +2048,6 @@ begin
                end;
             end;
          {$EndIf}
-
       end;
       {$IfDef ExSat}
       {$Else}

@@ -119,8 +119,8 @@ const
    udFUVpartials = 9;
    udFUVcurves = 10;
    udDiffDistribStat = 11;
-
    udMergeDiffDist = 12;
+   udWGSEGM2008 = 21;
    udFileFillReport = 31;
    udDeleteResultsCSVsForAreas = 32;
    udInvalidTiles = 33;
@@ -141,7 +141,14 @@ const
    udMergeGDEMslopeResolution = 48;
 
    udCreate15m = 51;
-
+   udInventory15m = 52;
+   udTileStats15m = 53;
+   udDiffDist15m = 54;
+   udFUV15m = 55;
+   udMergeMixedFUV15m = 56;
+   udMergeDiffDist15m = 57;
+   udMergeTileStats15m = 58;
+   udInventoryCSV15m = 59;
 
 const
    DEMIXOpenMap = false;
@@ -202,7 +209,7 @@ const
    Ref1SecPointStr = '_ref_1sec_point';
    Ref1SecAreaStr =  '_ref_1sec_area';
    Ref1_5SecPointStr = '_ref_1.5x1sec_point';
-   RefTestStr = '_ref_test_dem';
+   //RefTestStr = '_ref_test_dem';
 
 const
    yasBestEval = 0;
@@ -254,7 +261,6 @@ var
    function ComputePowerFitForAllTiles(db : integer; PowerLaw : boolean = true) : integer;
 
    procedure EvalRangeAndBestEvalForCriterion(DBonTable : integer);
-   procedure CreateFinalDiffDistDB;
    procedure MergeCSV(Mode : integer);
    procedure AddPercentPrimaryData(DBonTable : integer);
    procedure IdentifyDSM_DTMpair(DBonTable : integer);
@@ -274,10 +280,10 @@ var
 
 
 //inventory and reports
-   procedure DeleteFilesForATestArea;
+   //procedure DeleteFilesForATestArea(StartDir : PathStr));
    procedure EvalRangeAndStatsByCriterion(DBonTable : integer; aField : shortstring = '');
    procedure InventoryCriteriaEachDEMIXtile(DB : integer);
-   procedure FindTilesInAreaForCoast;
+   //procedure FindTilesInAreaForCoast;
    procedure InventoryAreasAndTilesByCountry(DB : integer);
 
 
@@ -386,12 +392,13 @@ function IsDEMIX_signedCriterion(Criterion : shortstring) : boolean;
 function HRDEMresolutionFilter(db : integer) : shortstring;
 function HRDEMresolutionFilterRange(db : integer) : shortstring;
 
-
-function DEMIX_GetListOfPossibleAreas(AreaName : shortstring) : tStringList;
-function DEMIX_GetListOfTileSubDirsInArea(AreaName : shortstring) : tStringList; //these have '_ref_test_dem' plus the tile name
-function DEMIX_TileNameFromSubDir(Tile : shortstring) : shortstring;
-function DEMIX_GetListOfTileNamesInArea(AreaName : shortstring) : tStringList;
-procedure AreaDirectoryNames(AreaName : shortstring; var AreaDir,WGS_EGMdir,SourceDir,MergesDirFName : PathStr);
+function DEMIX_GetListOfAreas(StartDir : PathStr) : tStringList;
+function DEMIX_GetListOfPossibleAreasPaths(StartingDir : PathStr; AreaName : shortstring) : tStringList;
+function DEMIX_GetListOfTileSubDirPathsInArea(StartingDir : PathStr; AreaName : shortstring) : tStringList; //these have '_ref_test_dem' plus the tile name
+function DEMIX_GetListOfTileNamesInArea(StartingDir : PathStr; AreaName : shortstring) : tStringList;
+//function DEMIX_TileNameFromSubDir(Tile : shortstring) : shortstring;
+//function DEMIX_GetListOfTileNamesInArea(StartingDir : PathStr; AreaName : shortstring) : tStringList;
+//procedure AreaDirectoryNames(AreaName : shortstring; var AreaDir,WGS_EGMdir,SourceDir,MergesDirFName : PathStr);
 function DSMandDTMtileNameMatch(DSMname,DTMname : shortString) : boolean;
 procedure AddCountryColorToDB(DBonTable : integer);
 function CountryColor(Country : shortstring) : tColor;
@@ -496,6 +503,7 @@ function ExpandDEMIXfieldName(Name : shortString) : shortstring;
 function DEMIX_DTMtestrefdir(db : integer) : PathStr;
 function DEMIX_DSMtestrefdir(db : integer) : PathStr;
 
+function DEMsInDB(DB : integer) : tStringList;
 
 implementation
 
@@ -533,14 +541,29 @@ uses
 {$EndIf}
 
 
+function DEMsInDB(DB : integer) : tStringList;
+var
+  i : integer;
+  DEM : shortstring;
+begin
+   Result := tStringList.Create;
+   for I := 1 to MaxDEMIXDEM do begin
+      DEM := DEMIXshort[i];
+      if GISdb[DB].MyData.FieldExists(DEM) then begin
+         Result.Add(DEM);
+      end;
+   end;
+end;
+
+
 function DEMIX_DTMtestrefdir(db : integer) : PathStr;
 begin
-   Result := ExtractFilePath(GISdb[DB].DBFullName) + GISdb[DB].MyData.GetFieldByNameAsString('AREA')  + '\' + GISdb[DB].MyData.GetFieldByNameAsString('DTM_NAME')  + RefTestStr + '\';
+   Result := ExtractFilePath(GISdb[DB].DBFullName) + GISdb[DB].MyData.GetFieldByNameAsString('AREA')  + '\' + GISdb[DB].MyData.GetFieldByNameAsString('DTM_NAME') + '\';
 end;
 
 function DEMIX_DSMtestrefdir(db : integer) : PathStr;
 begin
-   Result := ExtractFilePath(GISdb[DB].DBFullName) + GISdb[DB].MyData.GetFieldByNameAsString('AREA')  + '\' + GISdb[DB].MyData.GetFieldByNameAsString('DSM_NAME')  + RefTestStr + '\';
+   Result := ExtractFilePath(GISdb[DB].DBFullName) + GISdb[DB].MyData.GetFieldByNameAsString('AREA')  + '\' + GISdb[DB].MyData.GetFieldByNameAsString('DSM_NAME') + '\';
 end;
 
 
@@ -655,31 +678,56 @@ begin
 end;
 
 
-procedure AreaDirectoryNames(AreaName : shortstring; var AreaDir,WGS_EGMdir,SourceDir,MergesDirFName : PathStr);
+function WGS_EGMdir(AreaName : shortstring) : PathStr;
 begin
-   AreaDir := MDDef.DEMIX_BaseDir + AreaName + '\';
-   WGS_EGMdir := AreaDir + 'wgs_egm\';
-   SourceDir := AreaDir + 'source\';
-   MergesDirFName := AreaDir + 'merges\';
+   Result := MDDef.DEMIX_BaseDir + AreaName + '\' + 'wgs_egm\';
+end;
+
+function SourceDir(AreaName : shortstring) : PathStr;
+begin
+   Result := MDDef.DEMIX_BaseDir + AreaName + '\' + 'wgs_egm\';
+end;
+
+function MergesDirFName(AreaName : shortstring) : PathStr;
+begin
+   Result := MDDef.DEMIX_BaseDir + AreaName + '\'  + 'wgs_egm\';
+end;
+
+function AreaDir(BaseDir : PathStr; AreaName : shortstring) : PathStr;
+begin
+   Result := BaseDir + AreaName + '\'  + 'wgs_egm\';
 end;
 
 
-function DEMIX_GetListOfPossibleAreas(AreaName : shortstring) : tStringList;
+function DEMIX_GetListOfAreas(StartDir : PathStr) : tStringList;
+var
+  i : integer;
+  Area : shortstring;
+begin
+   Result := GetSubDirsInDirectory(StartDir);
+   if (Result.Count = 0) then begin
+      GetDOSPath('DEMIX base directory',StartDir);
+      Result := GetSubDirsInDirectory(StartDir);
+   end;
+   for i := pred(Result.Count) downto 0 do begin
+      Area := UpperCase(Result.Strings[i]);
+      if (Copy(Area,1,3) = 'AA_') or (Copy(Area,1,3) = 'DB_') or (Area = 'SOURCE') or (Area = 'WGS_EGM') or (Area = 'MERGES') then Result.Delete(i);
+   end;
+   Result.Sort;
+end;
+
+
+function DEMIX_GetListOfPossibleAreas(StartingDir : PathStr; AreaName : shortstring) : tStringList;
 var
    i : integer;
    sd : shortstring;
-   AreaDir,WGS_EGMdir,SourceDir,MergesDirFName : PathStr;
+   AreaDir : PathStr;
 begin
-   AreaDirectoryNames(AreaName,AreaDir,WGS_EGMdir,SourceDir,MergesDirFName);
+   AreaDir := StartingDir + AreaName + '\';
    Result := GetSubDirsInDirectory(AreaDir);
    {$IfDef DEMIXdirectories} WriteLineToDebugFile('DEMIX_GetListOfPossibleArea found=' + IntToStr(Result.Count) + ' in ' + AreaDir); {$EndIf};
    for I := pred(Result.Count) downto 0 do begin
       sd := UpperCase(Result.Strings[i]);
-
-      if ValidPath(AreaDir + 'SOURCE_REF_TEST_DEM') then begin
-         RMDir(AreaDir + 'SOURCE_REF_TEST_DEM');
-      end;
-
       if (Copy(sd,1,3) = 'AA_') or (Copy(sd,1,3) = 'DB_') or (sd = 'WGS_EGM') or (sd = 'SOURCE') or (sd = 'MERGES') then begin
          Result.Delete(i);
          {$IfDef DEMIXdirectories} WriteLineToDebugFile('******* delete: ' + sd); {$EndIf};
@@ -692,42 +740,50 @@ begin
 end;
 
 
-function DEMIX_GetListOfTileSubDirsInArea(AreaName : shortstring) : tStringList;
-//these have '_ref_test_dem' plus the tile name
+function DEMIX_GetListOfTileNamesInArea(StartingDir : PathStr; AreaName : shortstring) : tStringList;
+var
+  i : integer;
+begin
+   Result := DEMIX_GetListOfTileSubDirPathsInArea(StartingDir,AreaName);
+   for i := pred(Result.Count) downto 0 do begin
+      Result[i] := LastSubDir(Result[i]);
+   end;
+
+end;
+
+function DEMIX_GetListOfTileSubDirPathsInArea(StartingDir : PathStr; AreaName : shortstring) : tStringList;
 var
   i : integer;
   TiffsThere : tStringList;
-  TileDir : PathStr;
-   AreaDir,WGS_EGMdir,SourceDir,MergesDirFName : PathStr;
+  AreaDir,TileDir : PathStr;
 begin
-   AreaDirectoryNames(AreaName,AreaDir,WGS_EGMdir,SourceDir,MergesDirFName);
-   Result := DEMIX_GetListOfPossibleAreas(AreaName);
+   Result := DEMIX_GetListOfPossibleAreas(StartingDir,AreaName);
+   AreaDir := StartingDir + AreaName + '\';
    TiffsThere := tStringList.Create;
    for i := pred(Result.Count) downto 0 do begin
-         TileDir := AreaDir + Result.Strings[i];
-         Petmar.FindMatchingFiles(TileDir,'*.tif',TiffsThere,1);
-         if (TiffsThere.Count = 0) then Result.Delete(i);
+      TileDir := AreaDir + Result.Strings[i];
+      Petmar.FindMatchingFiles(TileDir,'*.tif',TiffsThere,1);
+      if (TiffsThere.Count = 0) then Result.Delete(i);
    end;
    TiffsThere.Destroy;
 end;
 
-
+(*
 function DEMIX_TileNameFromSubDir(Tile : shortstring) : shortstring;
 begin
    Result := StringReplace(Tile,RefTestStr,'',[rfReplaceAll, rfIgnoreCase]);
 end;
+*)
 
-
-function DEMIX_GetListOfTileNamesInArea(AreaName : shortstring) : tStringList;
+function DEMIX_GetListOfPossibleAreasPaths(StartingDir : PathStr; AreaName : shortstring) : tStringList;
 var
   i : integer;
 begin
-   Result := DEMIX_GetListOfTileSubDirsInArea(AreaName);
-   for i := pred(Result.Count) downto 0 do begin
-      Result.Strings[i] := DEMIX_TileNameFromSubDir(Result.Strings[i]);
-   end;
+   Result := DEMIX_GetListOfTileSubDirPathsInArea(StartingDir,AreaName);
+   //for i := pred(Result.Count) downto 0 do begin
+   //   Result.Strings[i] := DEMIX_TileNameFromSubDir(Result.Strings[i]);
+   //end;
 end;
-
 
 
 function HRDEMresolutionFilter(db : integer) : shortstring;
@@ -980,7 +1036,7 @@ begin
     DTMname := StringReplace(DTMname,'ALTI3D','',[rfReplaceAll, rfIgnoreCase]);
     Result := DSMname = DTMname;
     //if not Result then WriteLineToDebugFile(DSMname + '   ' + DTMName);
-end;
+end {function DSMandDTMtileNameMatch};
 
 
 function IdentifyDEMIXtileAsDTMorDSM(Tile : shortString) : shortstring;
@@ -990,10 +1046,15 @@ begin
    Result := '';
    Tile := UpperCase(Tile);
    Country := Copy(Tile,1,3);
-   if ANSIcontainsStr(Tile,'DSM') or ANSIcontainsStr(Tile,'MDS') or ANSIcontainsStr(Tile,'MNS') or
-        ANSIcontainsStr(Tile,'DOM') or ANSIcontainsStr(Tile,'SURFACE3D')  then Result := 'DSM'
-   else if (Tile[3] <> '_') or (Country = 'US_') or ANSIcontainsStr(Tile,'DTM') or ANSIcontainsStr(Tile,'MDT') or
-        ANSIcontainsStr(Tile,'MNT') or ANSIcontainsStr(Tile,'ALTI3D') then Result := 'DTM';
+   if (Tile[3] <> '_') or (Country = 'US_') then begin
+      Result := 'DTM';
+   end
+   else if ANSIcontainsStr(Tile,'DSM') or ANSIcontainsStr(Tile,'MDS') or ANSIcontainsStr(Tile,'MNS') or ANSIcontainsStr(Tile,'DOM') or ANSIcontainsStr(Tile,'SURFACE3D')  then begin
+     Result := 'DSM'
+   end
+   else if ANSIcontainsStr(Tile,'DTM') or ANSIcontainsStr(Tile,'MDT') or ANSIcontainsStr(Tile,'MNT') or ANSIcontainsStr(Tile,'ALTI3D') then begin
+      Result := 'DTM';
+   end;
 end;
 
 

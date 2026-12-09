@@ -85,10 +85,6 @@ uses
 
 
 procedure MeanStDevAllDBs(DBontable : integer);
-{$IfDef July15Issue}
-begin
-   MessageToContinue('Disabled July15Issue');
-{$Else}
 var
    FieldDesired : ShortString;
    Missing,i  : int64;
@@ -121,17 +117,11 @@ begin
    EndProgress;
    fName := MDTempDir + 'summary_stats.csv';
    GISdb[DBonTable].theMapOwner.StringListToDBonMap(Findings,fName);
-{$EndIf}
 end;
 
 
 
 procedure FieldPercentileReport(DBonTable : integer);
-//August 2025, disable due to internal error that could not be resolved despite a lot of re-factoring
-{$IfDef July15Issue}
-begin
-   MessageToContinue('Disabled July15Issue');
-{$Else}
 var
    Minz,MaxZ : float64;
    NPts,i,j,Missing : int64;
@@ -159,7 +149,6 @@ begin
    end;
    StringList2CSVtoDB(sl,MDTempDir + GISdb[DBonTable].dbName + '_percentiles.csv');
    GISDB[dbOnTable].ShowStatus;
-{$EndIf}
 end;
 
 function MakeFiltersForCluster(DBonTable : integer; IncludeBaseFilter : boolean) : tStringList;

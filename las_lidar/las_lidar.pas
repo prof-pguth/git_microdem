@@ -18,7 +18,7 @@
       //{$Define RecordLASMemoryAlocations}
       //{$Define RecordLASprojection}
       //{$Define RecordTilePlotSummary}
-      {$Define RecordLASfiles}
+      //{$Define RecordLASfiles}
       //{$Define RecordWKT}
       //{$Define RecordVarLenRec}
       //{$Define RecordReadPoints}  //super slowdown

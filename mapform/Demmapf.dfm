@@ -2113,7 +2113,6 @@ object MapForm: TMapForm
           object N87: TMenuItem
             Caption = 'All versions'
             GroupIndex = 1
-            OnClick = N87Click
           end
           object Currentversion121: TMenuItem
             Caption = 'Current version 1.2'
@@ -5556,13 +5555,13 @@ object MapForm: TMapForm
       object N52: TMenuItem
         Caption = '-'
       end
-      object PickseriesandloadDEMsfromlibrary1: TMenuItem
-        Caption = 'Pick multiple series and load DEMs from library'
-        OnClick = PickseriesandloadDEMsfromlibrary1Click
-      end
       object PicksingleDEMseriesthisarea1: TMenuItem
         Caption = 'Pick single DEM series and load DEMs from library'
         OnClick = PicksingleDEMseriesthisarea1Click
+      end
+      object PickseriesandloadDEMsfromlibrary1: TMenuItem
+        Caption = 'Pick multiple series and load DEMs from library'
+        OnClick = PickseriesandloadDEMsfromlibrary1Click
       end
       object DEMsfrommaplibrary1: TMenuItem
         Caption = 'Active DEMs from map library, this point'
