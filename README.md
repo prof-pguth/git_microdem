@@ -22,7 +22,10 @@ I am in the process of reorganizing the code, and moving files into small subdir
 The help file is too large to post here.  If you need it, it is online at https://microdem.org  Use its index, table of contents, and full text search.
 
 Notes on my coding style:
+
 --I code on a very large 4K monitor, so the lines are very long to show more context on screen.
+
 --I use extra ( ) to make logical expressions clearer.
+
 --I use extra begin end pairs, to allow putting in breakpoints only when the code executes (largely in if-then-else
 
